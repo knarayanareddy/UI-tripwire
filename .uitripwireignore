@@ -1,0 +1,6 @@
+# Intentional: the deliberately sloppy sample the in-browser scanner loads
+src/lib/engine.ts
+# Intentional: roadmap and rule prose that quotes the tells it warns about
+src/data/*.ts
+src/components/Method.tsx
+src/components/Prompts.tsx

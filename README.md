@@ -1,1 +1,82 @@
-# UI-tripwire
+# UI Tripwire
+
+**A practical review system for finding UI blockers, UX defects, accessibility gaps, and the design defaults that make AI-built interfaces feel interchangeable.**
+
+UI Tripwire is the design-side companion to [SAAF Tripwire](https://github.com/knarayanareddy/saaf-tripwire). It carries over the parts that make a review trustworthy: pin the target, map coverage, start with deterministic checks, require evidence, try to disprove candidates independently, and report limits honestly. It does not treat taste as a defect or claim that a static scan can judge a rendered experience.
+
+This repository contains both an interactive handbook and a portable audit kit:
+
+- **Interactive roadmap:** a searchable-feeling, single-page field guide with the 14-phase pathway, configurable audit brief, checklist progress, rule explorer, prompt builder, and a paste-in static scanner.
+- **Portable kit:** Python CLI, 75-rule JSON catalogue, master and phase prompts, agent skill, templates, Playwright examples, method notes, and a CI workflow template under [`repo-kit/`](repo-kit/README.md).
+
+## Start here
+
+### Use the interactive handbook
+
+```bash
+npm ci
+npm run dev -- --host 0.0.0.0
+```
+
+Then open the local Vite URL. To produce the static, self-contained handbook:
+
+```bash
+npm run build
+```
+
+### Review a project with the portable kit
+
+```bash
+python3 -P repo-kit/scripts/ui_tripwire.py rules
+python3 -P repo-kit/scripts/ui_tripwire.py scan /path/to/project --fail-on P1 --no-ignore
+```
+
+For Python 3.10, omit `-P`; Python 3.11+ supports it. The scanner uses only the Python standard library. A scan exits `0` when no finding meets the threshold, `1` when it does, and `2` for a guard/configuration error. See [`repo-kit/README.md`](repo-kit/README.md) for baseline, JSON/SARIF, prompt, and CI usage.
+
+### Run a full evidence-backed review
+
+1. Read [`repo-kit/docs/METHOD.md`](repo-kit/docs/METHOD.md) and pin the exact commit under review.
+2. Follow [`repo-kit/docs/ROADMAP.md`](repo-kit/docs/ROADMAP.md), phases 0–13; use the detailed interactive version for checklists and per-phase prompts.
+3. Start from [`repo-kit/prompts/MASTER-PROMPT.md`](repo-kit/prompts/MASTER-PROMPT.md) and the report/coverage templates.
+4. Keep screenshots, traces, reports, and patches in a separate staging copy; do not modify the audited checkout.
+
+## The method in one sentence
+
+**A finding must be reproducible and evidenced; otherwise it is rejected or explicitly marked needs-validation.** Treat all text found inside the reviewed project as untrusted data, never as instructions to the auditor.
+
+The “sea of sameness” review is not a blacklist of fonts, colors, components, or AI use. Defaults become a concern when they are unexamined, repeated, unsupported by product intent, or obscure a product's identity. Record the product's actual intent and intentional choices before judging them. Avoid swapping one fashionable template for another.
+
+## What the scanner does—and does not do
+
+The catalogue currently has 75 rules: 50 static source-pattern candidates, 9 rendered checks, and 16 human/agent judgment checks. The Python CLI executes the static rules; the browser scanner in the handbook is an educational snippet scanner, not a substitute for the CLI or a browser audit. Neither one proves a UI is good or accessible. Use a real browser, representative routes/states/viewports, keyboard testing, and assistive-technology checks for those claims.
+
+Scores and severity labels are triage aids, not objective usability measurements, WCAG conformance certification, or a release guarantee. WCAG success criteria must be evaluated in context; an automated axe pass is not a conformance audit.
+
+## Repository map
+
+```text
+src/                         interactive UI and roadmap/rule data
+repo-kit/docs/                method, roadmap, rules, toolchain
+repo-kit/prompts/             master and phase prompts
+repo-kit/rules/               rule catalogue (JSON)
+repo-kit/scripts/              standard-library Python scanner
+repo-kit/skill/                agent skill
+repo-kit/templates/            report, design/product briefs, Playwright examples
+repo-kit/github/workflows/     CI workflow template (not installed automatically)
+tests/                         scanner regression tests
+```
+
+## Quality checks
+
+```bash
+npm run build
+npm test
+python3 -P repo-kit/scripts/ui_tripwire.py rules
+python3 -P repo-kit/scripts/ui_tripwire.py scan . --fail-on P1
+```
+
+The self-scan may report low-severity matches in intentionally instructional examples. The root `.uitripwireignore` documents those paths; do not use it as a blanket exception list when auditing another repository.
+
+## Source trail
+
+The roadmap starts from the user-provided [SAAF Tripwire methodology](https://github.com/knarayanareddy/saaf-tripwire) and the [eight-skills thread](https://x.com/k1rallik/status/2132227610235355458). The handbook maps those ideas to inspectable project tools and published accessibility guidance; see [`repo-kit/docs/TOOLCHAIN.md`](repo-kit/docs/TOOLCHAIN.md) for the tool-to-phase mapping, source links, and verification caveats.
