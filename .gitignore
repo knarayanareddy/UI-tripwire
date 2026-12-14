@@ -1,0 +1,15 @@
+# Node/Vite build output and installed dependencies
+node_modules/
+dist/
+
+# Python caches and local virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local audit artifacts (keep templates and empty evidence directory tracked)
+.ui-tripwire/
+*.sarif
+playwright-report/
+test-results/

@@ -1,0 +1,59 @@
+# Copy to .github/workflows/ui-tripwire.yml in the repository you want to guard.
+# Pin third-party actions to a full commit SHA before using this in anger (replace the placeholders).
+name: ui-tripwire
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static-scan:
+    permissions:
+      contents: read
+      security-events: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<full-commit-sha> # v4
+        with:
+          persist-credentials: false
+
+      # The guard lives in UI-tripwire, pinned by SHA. The repo under test cannot replace it.
+      - name: Fetch UI Tripwire at a pinned ref
+        run: |
+          git clone --no-checkout https://github.com/knarayanareddy/UI-tripwire.git "$RUNNER_TEMP/ui-tripwire"
+          git -C "$RUNNER_TEMP/ui-tripwire" checkout <ui-tripwire-release-sha>
+
+      - name: Scan
+        run: |
+          python3 -P "$RUNNER_TEMP/ui-tripwire/repo-kit/scripts/ui_tripwire.py" scan . \
+            --rules "$RUNNER_TEMP/ui-tripwire/repo-kit/rules/ui-tripwire-rules.json" \
+            --fail-on P1 --format sarif --output ui-tripwire.sarif --no-ignore || echo "SCAN_EXIT=$?" >> "$GITHUB_ENV"
+
+      - name: Upload findings to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@<full-commit-sha> # v3
+        with:
+          sarif_file: ui-tripwire.sarif
+
+      - name: Fail on findings
+        if: env.SCAN_EXIT != ''
+        run: exit 1
+
+  rendered-a11y:
+    # Rendered checks the static scan cannot do. Requires a Playwright + axe suite in the repo (see roadmap Phase 6).
+    if: ${{ hashFiles('tests/a11y/**') != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<full-commit-sha> # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@<full-commit-sha> # v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test tests/a11y

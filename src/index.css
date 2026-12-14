@@ -1,0 +1,220 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #e6e9e3;
+  --color-paper-2: #d9ddd5;
+  --color-paper-3: #cbd0c6;
+  --color-ink: #0d1210;
+  --color-ink-2: #2e3631;
+  --color-muted: #4a534c;
+  --color-wire: #ffd60a;
+  --color-wire-deep: #e6bd00;
+  --color-alert: #b8261a;
+  --color-amber: #ff8a1f;
+  --color-pass: #17613f;
+
+  --font-display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  line-height: 1.55;
+  font-size: 16px;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-wire);
+  color: var(--color-ink);
+}
+
+/* Focus: ink ring + yellow halo is visible on paper AND on ink panels. */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-wire);
+  border-radius: 2px;
+}
+
+button,
+[role="button"],
+a,
+summary,
+label[for] {
+  touch-action: manipulation;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+/* Press feedback: buttons should feel pressed. */
+.press {
+  transition: transform 120ms var(--ease-out-strong), background-color 140ms ease, color 140ms ease,
+    box-shadow 140ms ease;
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+.display {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 0.92;
+  font-weight: 800;
+  text-wrap: balance;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+section[id] {
+  scroll-margin-top: 4.5rem;
+}
+
+@media (min-width: 1024px) {
+  section[id] {
+    scroll-margin-top: 1.5rem;
+  }
+}
+
+/* The wire: draws once, left to right, on load. */
+@keyframes wire-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wire-draw {
+    transform-origin: left center;
+    animation: wire-draw 900ms var(--ease-out-strong) 150ms both;
+  }
+  .rise {
+    animation: rise 520ms var(--ease-out-strong) both;
+  }
+  .rise-1 {
+    animation-delay: 60ms;
+  }
+  .rise-2 {
+    animation-delay: 140ms;
+  }
+  .rise-3 {
+    animation-delay: 220ms;
+  }
+  .rise-4 {
+    animation-delay: 300ms;
+  }
+}
+
+/* Hazard tape used for dividers and the P0 treatment. */
+.tape {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-ink) 0 10px,
+    var(--color-wire) 10px 20px
+  );
+}
+
+/* custom checkbox */
+.tick {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-width: 1.25rem;
+  border: 2px solid var(--color-ink);
+  background: var(--color-paper);
+  display: inline-grid;
+  place-content: center;
+  margin: 0;
+  border-radius: 2px;
+  transition: background-color 120ms ease;
+}
+.tick::after {
+  content: "";
+  width: 0.62rem;
+  height: 0.34rem;
+  border-left: 3px solid var(--color-ink);
+  border-bottom: 3px solid var(--color-ink);
+  transform: rotate(-48deg) translate(1px, -1px) scale(0.5);
+  opacity: 0;
+  transition: transform 120ms var(--ease-out-strong), opacity 100ms ease;
+}
+.tick:checked {
+  background: var(--color-wire);
+}
+.tick:checked::after {
+  transform: rotate(-48deg) translate(1px, -1px) scale(1);
+  opacity: 1;
+}
+
+/* range input */
+input[type="range"] {
+  accent-color: var(--color-ink);
+  width: 100%;
+  min-height: 24px;
+}
+
+textarea,
+input[type="text"],
+input[type="search"],
+select {
+  font: inherit;
+}
+
+pre,
+code,
+kbd {
+  font-family: var(--font-mono);
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

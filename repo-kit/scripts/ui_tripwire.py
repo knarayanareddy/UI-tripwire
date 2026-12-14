@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""UI Tripwire: deterministic first-pass scanner for UI/UX blockers and AI-sameness tells.
+
+Offline. Standard library only. No LLM calls. Reads rules/ui-tripwire-rules.json.
+
+    python3 -P scripts/ui_tripwire.py scan <repo> --fail-on P1 --no-ignore
+    python3 -P scripts/ui_tripwire.py scan <repo> --format sarif --output ui-tripwire.sarif
+    python3 -P scripts/ui_tripwire.py scan <repo> --write-baseline .ui-tripwire-baseline.json
+    python3 -P scripts/ui_tripwire.py scan <repo> --baseline .ui-tripwire-baseline.json
+    python3 -P scripts/ui_tripwire.py rules --detect judgment
+
+Exit codes: 0 clean at the threshold, 1 findings at or above --fail-on, 2 guard error (fails closed).
+
+This scanner only sees code. Hierarchy, spacing, contrast, sameness and flow problems need a rendered
+page: run the roadmap phases that use a browser. A clean scan is NOT a clean UI.
+"""
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+SKIP_DIRS = {
+    "node_modules", ".git", "dist", "build", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache",
+    "coverage", "vendor", "out", ".output", "storybook-static", ".venv", "venv", "__pycache__",
+    "playwright-report", "test-results",
+}
+SKIP_SUFFIXES = (".min.js", ".min.css", ".map", ".lock")
+WEB_EXT = {".html", ".htm", ".tsx", ".jsx", ".vue", ".svelte", ".astro", ".mdx", ".ts", ".js", ".mjs", ".php", ".erb"}
+STYLE_EXT = {".css", ".scss", ".sass", ".less"}
+KIND_EXT = {"web": WEB_EXT, "style": STYLE_EXT, "all": WEB_EXT | STYLE_EXT}
+SEV_RANK = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
+SEV_WEIGHT = {"P0": 10, "P1": 5, "P2": 2, "P3": 1}
+MAX_BYTES = 1_500_000
+MAX_PER_RULE_PER_FILE = 25
+IGNORE_FILE = ".uitripwireignore"
+
+
+class GuardError(Exception):
+    """Raised for configuration problems. The guard fails closed (exit 2)."""
+
+
+def default_rules_path() -> Path:
+    return Path(__file__).resolve().parent.parent / "rules" / "ui-tripwire-rules.json"
+
+
+def load_rules(path: Path) -> list[dict]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise GuardError(f"cannot read rules file {path}: {exc}") from exc
+    rules = data.get("rules")
+    if not isinstance(rules, list) or not rules:
+        raise GuardError("rules file has no rules")
+    for rule in rules:
+        for key in ("id", "severity", "detect"):
+            if key not in rule:
+                raise GuardError(f"rule missing '{key}': {rule}")
+        if rule["severity"] not in SEV_RANK:
+            raise GuardError(f"{rule['id']}: bad severity {rule['severity']}")
+        if rule["detect"] == "static":
+            flags = re.I if "i" in rule.get("flags", "") else 0
+            try:
+                rule["_re"] = re.compile(rule["pattern"], flags)
+                rule["_unless"] = re.compile(rule["unless"], flags) if rule.get("unless") else None
+            except (re.error, KeyError) as exc:
+                raise GuardError(f"{rule['id']}: bad pattern: {exc}") from exc
+    return rules
+
+
+def load_ignores(root: Path) -> list[str]:
+    path = root / IGNORE_FILE
+    if not path.is_file():
+        return []
+    return [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")]
+
+
+def walk(root: Path, ignores: list[str]):
+    if root.is_file():
+        yield root
+        return
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for name in filenames:
+            p = Path(dirpath) / name
+            rel = p.relative_to(root).as_posix()
+            if name.endswith(SKIP_SUFFIXES):
+                continue
+            if p.is_symlink():
+                continue
+            if any(fnmatch.fnmatch(rel, g) for g in ignores):
+                continue
+            if p.suffix.lower() in KIND_EXT["all"]:
+                yield p
+
+
+def line_of(text: str, index: int) -> int:
+    return text.count("\n", 0, index) + 1
+
+
+def snippet(text: str, index: int) -> str:
+    start = text.rfind("\n", 0, index) + 1
+    end = text.find("\n", index)
+    end = len(text) if end == -1 else end
+    return text[start:end].strip()[:160]
+
+
+def fingerprint(rule_id: str, rel: str, snip: str) -> str:
+    return hashlib.sha1(f"{rule_id}|{rel}|{snip}".encode("utf-8")).hexdigest()[:16]
+
+
+def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_ignore: bool = True) -> tuple[list[dict], int]:
+    static = [r for r in rules if r["detect"] == "static" and (not only or r["id"] in only) and r["id"] not in skip]
+    findings: list[dict] = []
+    project_state: dict[str, dict] = {}
+    files = 0
+    base = root if root.is_dir() else root.parent
+    ignores = load_ignores(base) if use_ignore else []
+    for path in walk(root, ignores):
+        try:
+            if path.stat().st_size > MAX_BYTES:
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        files += 1
+        rel = path.relative_to(base).as_posix()
+        ext = path.suffix.lower()
+        for rule in static:
+            if ext not in KIND_EXT.get(rule.get("kinds", "web"), WEB_EXT):
+                continue
+            scope = rule.get("scope", "file")
+            unless = rule["_unless"]
+            if scope == "project":
+                st = project_state.setdefault(rule["id"], {"first": None, "seen_unless": False})
+                if unless and unless.search(text):
+                    st["seen_unless"] = True
+                if st["first"] is None:
+                    m = rule["_re"].search(text)
+                    if m:
+                        st["first"] = (rel, line_of(text, m.start()), snippet(text, m.start()))
+                continue
+            if unless:
+                if unless.search(text):
+                    continue
+                m = rule["_re"].search(text)
+                matches = [m] if m else []
+            else:
+                matches = list(rule["_re"].finditer(text))[:MAX_PER_RULE_PER_FILE]
+            seen_lines: set[int] = set()
+            for m in matches:
+                ln = line_of(text, m.start())
+                if ln in seen_lines:
+                    continue
+                seen_lines.add(ln)
+                snip = snippet(text, m.start())
+                findings.append({
+                    "rule": rule["id"], "name": rule["name"], "severity": rule["severity"],
+                    "category": rule.get("category", ""), "path": rel, "line": line_of(text, m.start()),
+                    "evidence": snip, "fix": rule.get("fix", ""), "fingerprint": fingerprint(rule["id"], rel, snip),
+                })
+    for rule in static:
+        if rule.get("scope") != "project":
+            continue
+        st = project_state.get(rule["id"])
+        if st and st["first"] and not st["seen_unless"]:
+            rel, line, snip = st["first"]
+            findings.append({
+                "rule": rule["id"], "name": rule["name"], "severity": rule["severity"],
+                "category": rule.get("category", ""), "path": rel, "line": line,
+                "evidence": snip, "fix": rule.get("fix", ""), "fingerprint": fingerprint(rule["id"], rel, snip),
+            })
+    findings.sort(key=lambda f: (SEV_RANK[f["severity"]], f["rule"], f["path"], f["line"]))
+    return findings, files
+
+
+def score_and_verdict(findings: list[dict]) -> tuple[int, str]:
+    counts = {k: 0 for k in SEV_RANK}
+    for f in findings:
+        counts[f["severity"]] += 1
+    score = max(0, 100 - sum(SEV_WEIGHT[k] * v for k, v in counts.items()))
+    if counts["P0"]:
+        return score, "BLOCKED"
+    if counts["P1"]:
+        return score, "FIX FIRST"
+    if counts["P2"]:
+        return score, "REVIEW"
+    return score, "CLEAN (static only)"
+
+
+def render_text(findings: list[dict], files: int) -> str:
+    out = []
+    for f in findings:
+        out.append(f"{f['path']}:{f['line']} [{f['severity']}] {f['rule']} {f['name']}")
+        out.append(f"    evidence: {f['evidence']}")
+        out.append(f"    fix: {f['fix']}")
+    counts = {k: sum(1 for f in findings if f["severity"] == k) for k in SEV_RANK}
+    score, verdict = score_and_verdict(findings)
+    out.append("")
+    out.append(f"Scanned {files} files. P0 {counts['P0']} | P1 {counts['P1']} | P2 {counts['P2']} | P3 {counts['P3']}")
+    out.append(f"Static triage score (candidates only): {score}/100 | verdict: {verdict}")
+    out.append("Static scan is a first pass only. Run the rendered and judgment phases of the roadmap.")
+    return "\n".join(out)
+
+
+def render_sarif(findings: list[dict], rules: list[dict]) -> str:
+    level = {"P0": "error", "P1": "error", "P2": "warning", "P3": "note"}
+    used = {f["rule"] for f in findings}
+    sarif = {
+        "version": "2.1.0",
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "runs": [{
+            "tool": {"driver": {"name": "ui-tripwire", "rules": [
+                {"id": r["id"], "name": r["name"], "shortDescription": {"text": r["name"]},
+                 "fullDescription": {"text": r.get("why", "")}, "help": {"text": r.get("fix", "")}}
+                for r in rules if r["id"] in used]}},
+            "results": [{
+                "ruleId": f["rule"], "level": level[f["severity"]],
+                "message": {"text": f"{f['name']}. Fix: {f['fix']}"},
+                "partialFingerprints": {"uiTripwire/v1": f["fingerprint"]},
+                "locations": [{"physicalLocation": {"artifactLocation": {"uri": f["path"]},
+                                                      "region": {"startLine": f["line"]}}}],
+            } for f in findings],
+        }],
+    }
+    return json.dumps(sarif, indent=2)
+
+
+def cmd_scan(args: argparse.Namespace) -> int:
+    root = Path(args.path).resolve()
+    if not root.exists():
+        raise GuardError(f"path does not exist: {root}")
+    rules = load_rules(Path(args.rules) if args.rules else default_rules_path())
+    only = {s.strip() for s in args.only.split(",")} if args.only else set()
+    skip = {s.strip() for s in args.skip.split(",")} if args.skip else set()
+    findings, files = scan(root, rules, only, skip, use_ignore=not args.no_ignore)
+
+    if args.write_baseline:
+        Path(args.write_baseline).write_text(json.dumps(
+            {"version": 1, "fingerprints": sorted({f["fingerprint"] for f in findings})}, indent=2), encoding="utf-8")
+        print(f"baseline written: {args.write_baseline} ({len(findings)} findings accepted)", file=sys.stderr)
+        return 0
+    if args.baseline:
+        try:
+            accepted = set(json.loads(Path(args.baseline).read_text(encoding="utf-8"))["fingerprints"])
+        except (OSError, ValueError, KeyError) as exc:
+            raise GuardError(f"cannot read baseline: {exc}") from exc
+        findings = [f for f in findings if f["fingerprint"] not in accepted]
+
+    if args.format == "json":
+        score, verdict = score_and_verdict(findings)
+        body = json.dumps({"files": files, "score": score, "verdict": verdict, "findings": findings}, indent=2)
+    elif args.format == "sarif":
+        body = render_sarif(findings, rules)
+    else:
+        body = render_text(findings, files)
+    if args.output:
+        Path(args.output).write_text(body, encoding="utf-8")
+    else:
+        print(body)
+    threshold = SEV_RANK[args.fail_on]
+    return 1 if any(SEV_RANK[f["severity"]] <= threshold for f in findings) else 0
+
+
+def cmd_rules(args: argparse.Namespace) -> int:
+    rules = load_rules(Path(args.rules) if args.rules else default_rules_path())
+    for r in rules:
+        if args.detect and r["detect"] != args.detect:
+            continue
+        print(f"{r['id']:<10} {r['severity']} {r['detect']:<9} {r.get('category', ''):<12} {r['name']}")
+        if args.verbose:
+            print(f"           why: {r.get('why', '')}")
+            print(f"           fix: {r.get('fix', '')}")
+            if r.get("how"):
+                print(f"           how: {r['how']}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="ui_tripwire", description=__doc__.split("\n")[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("scan", help="scan a repo or file")
+    s.add_argument("path")
+    s.add_argument("--fail-on", choices=list(SEV_RANK), default="P1")
+    s.add_argument("--format", choices=["text", "json", "sarif"], default="text")
+    s.add_argument("--only", help="comma-separated rule ids")
+    s.add_argument("--skip", help="comma-separated rule ids")
+    s.add_argument("--no-ignore", action="store_true", help="ignore no .uitripwireignore entries (recommended for CI on untrusted PRs)")
+    s.add_argument("--rules", help="path to rules json")
+    s.add_argument("--output", help="write report to file")
+    s.add_argument("--baseline", help="ignore findings recorded in this baseline")
+    s.add_argument("--write-baseline", help="record current findings as accepted and exit 0")
+    s.set_defaults(func=cmd_scan)
+    r = sub.add_parser("rules", help="list rules")
+    r.add_argument("--detect", choices=["static", "rendered", "judgment"])
+    r.add_argument("--rules")
+    r.add_argument("-v", "--verbose", action="store_true")
+    r.set_defaults(func=cmd_rules)
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except GuardError as exc:
+        print(f"ui-tripwire guard error: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

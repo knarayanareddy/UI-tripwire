@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/knarayanareddy/UI-tripwire/blob/main/repo-kit/templates/findings.schema.json",
+  "title": "UI Tripwire evidence findings",
+  "description": "A finding record for a reviewed UI/UX candidate. Only confirmed findings should be used as defect counts; rejected and needs-validation candidates remain explicit.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "rule", "severity", "route", "viewport", "evidence", "trace", "fix", "status"],
+    "properties": {
+      "id": {"type": "string", "minLength": 1},
+      "rule": {"type": ["string", "null"]},
+      "severity": {"enum": ["P0", "P1", "P2", "P3", null]},
+      "route": {"type": ["string", "null"]},
+      "viewport": {"type": ["string", "null"]},
+      "theme": {"type": ["string", "null"]},
+      "state": {"type": ["string", "null"]},
+      "evidence": {"type": "string", "minLength": 1},
+      "trace": {"type": "string", "minLength": 1},
+      "disproof": {"type": ["string", "null"]},
+      "impact": {"type": ["string", "null"]},
+      "fix": {"type": ["string", "null"]},
+      "status": {"enum": ["confirmed", "rejected", "needs-validation"]}
+    }
+  }
+}
