@@ -6,6 +6,7 @@ import { Rail } from "./components/Rail";
 import { Roadmap } from "./components/Roadmap";
 import { Rules } from "./components/Rules";
 import { Toolchain } from "./components/Toolchain";
+import { ValidationLab } from "./components/ValidationLab";
 import { Verdict } from "./components/Verdict";
 import { AppProvider } from "./lib/store";
 
@@ -83,6 +84,7 @@ export default function App() {
           <Prompts />
           <Verdict />
           <Kit />
+          <ValidationLab />
           <Footer />
         </div>
       </main>

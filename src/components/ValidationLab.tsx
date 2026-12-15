@@ -1,0 +1,281 @@
+import { useEffect, useMemo, useState } from "react";
+import { VALIDATION_PHASES, VALIDATION_SUBSTEPS } from "../data/refinement-pathway";
+import type { Status } from "../data/refinement-pathway/types";
+import CLAIMS_MD from "../../docs/validation/CLAIMS.md?raw";
+import PREREG_MD from "../../docs/validation/PREREGISTRATION.md?raw";
+
+type EvidenceRecord = {
+  id: string;
+  result: "pass" | "fail" | "inconclusive";
+  reviewer: string;
+  independent: boolean;
+  title: string;
+  fileName: string;
+  sha256: string;
+  reference: string;
+  limitation: string;
+  createdAt: string;
+};
+type ProgressRecord = {
+  status: Status;
+  reason: string;
+  evidence: EvidenceRecord[];
+};
+type Ledger = Record<string, ProgressRecord>;
+const KEY = "ui-tripwire-validation-lab-v1";
+const STATUSES: Status[] = ["not_started", "in_progress", "blocked", "done", "not_applicable", "out_of_scope"];
+const LABEL: Record<Status, string> = {
+  not_started: "Not started",
+  in_progress: "In progress",
+  blocked: "Blocked",
+  done: "Done · evidence attached",
+  not_applicable: "Not applicable",
+  out_of_scope: "Out of scope",
+};
+const blank: ProgressRecord = { status: "not_started", reason: "", evidence: [] };
+
+function readLedger(): Ledger {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    return parsed && typeof parsed === "object" ? parsed as Ledger : {};
+  } catch {
+    return {};
+  }
+}
+function saveLedger(ledger: Ledger) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(ledger));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function digest(buffer: ArrayBuffer) {
+  return crypto.subtle.digest("SHA-256", buffer).then((hash) =>
+    [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join(""),
+  );
+}
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function counts(ids: string[], ledger: Ledger) {
+  return ids.reduce((c, id) => {
+    const status = ledger[id]?.status ?? "not_started";
+    c[status] += 1;
+    return c;
+  }, { not_started: 0, in_progress: 0, blocked: 0, done: 0, not_applicable: 0, out_of_scope: 0 });
+}
+
+export function ValidationLab() {
+  const [ledger, setLedger] = useState<Ledger>({});
+  const [pendingStatus, setPendingStatus] = useState<Record<string, Status>>({});
+  const [loaded, setLoaded] = useState(false);
+  const [message, setMessage] = useState("");
+  const [filter, setFilter] = useState("all");
+  useEffect(() => { setLedger(readLedger()); setLoaded(true); }, []);
+  const total = VALIDATION_SUBSTEPS.length;
+  const overall = useMemo(() => counts(VALIDATION_SUBSTEPS.map((s) => s.id), ledger), [ledger]);
+
+  function update(id: string, patch: Partial<ProgressRecord>) {
+    const next = { ...ledger, [id]: { ...blank, ...ledger[id], ...patch } };
+    setLedger(next);
+    if (loaded) setMessage(saveLedger(next) ? "Saved in this browser only." : "Browser storage is full. Export your ledger and remove large data.");
+  }
+
+  async function addEvidence(id: string, form: HTMLFormElement) {
+    const data = new FormData(form);
+    const file = data.get("artifact");
+    if (!(file instanceof File) || file.size === 0) {
+      setMessage("Choose an evidence file so the browser can calculate its SHA-256 digest.");
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setMessage("For this local prototype, choose an artifact smaller than 25 MB.");
+      return;
+    }
+    const reviewer = String(data.get("reviewer") ?? "").trim();
+    if (reviewer.length < 2) {
+      setMessage("Enter the reviewer’s name or study ID.");
+      return;
+    }
+    const sha256 = await digest(await file.arrayBuffer());
+    const item: EvidenceRecord = {
+      id: crypto.randomUUID(),
+      result: data.get("result") as EvidenceRecord["result"],
+      reviewer,
+      independent: data.get("independent") === "on",
+      title: String(data.get("title") ?? "").trim() || file.name,
+      fileName: file.name,
+      sha256,
+      reference: String(data.get("reference") ?? "").trim(),
+      limitation: String(data.get("limitation") ?? "").trim(),
+      createdAt: new Date().toISOString(),
+    };
+    const existing = ledger[id] ?? blank;
+    const evidence = [item, ...existing.evidence];
+    const nextStatus = existing.status === "done" && !evidence.some((e) => e.result === "pass") ? "in_progress" : existing.status;
+    update(id, { evidence, status: nextStatus });
+    form.reset();
+    setMessage(`Attached ${file.name}; SHA-256 ${sha256.slice(0, 12)}… Evidence metadata only is stored in this browser; the file was not uploaded.`);
+  }
+
+  function setStatus(id: string, status: Status) {
+    const entry = ledger[id] ?? blank;
+    if (status === "done" && !entry.evidence.some((e) => e.result === "pass" && e.sha256)) {
+      setMessage("Done requires a passing evidence record with a file digest.");
+      return;
+    }
+    if (["blocked", "not_applicable", "out_of_scope"].includes(status) && entry.reason.trim().length < 10) {
+      setPendingStatus((current) => ({ ...current, [id]: status }));
+      setMessage("Add a reason of at least 10 characters below; the disposition will save after that.");
+      return;
+    }
+    setPendingStatus(({ [id]: _discard, ...current }) => current);
+    update(id, { status });
+  }
+
+  function changeReason(id: string, reason: string) {
+    const current = ledger[id] ?? blank;
+    const disposition = pendingStatus[id] ?? current.status;
+    const requiresReason = ["blocked", "not_applicable", "out_of_scope"].includes(disposition);
+    if (requiresReason && reason.trim().length >= 10) {
+      update(id, { reason, status: disposition });
+      setPendingStatus(({ [id]: _discard, ...rest }) => rest);
+      return;
+    }
+    if (requiresReason && current.status !== "in_progress" && current.status !== "not_started") {
+      update(id, { reason, status: "in_progress" });
+      setPendingStatus((rest) => ({ ...rest, [id]: disposition }));
+      return;
+    }
+    update(id, { reason });
+  }
+
+  function clearAll() {
+    if (!window.confirm("Clear this browser’s validation-lab data? Export first if you need a copy.")) return;
+    localStorage.removeItem(KEY);
+    setLedger({});
+    setMessage("This browser’s local trial data was cleared.");
+  }
+
+  const phases = VALIDATION_PHASES.filter((phase) => filter === "all" || phase.id === filter);
+  return (
+    <section id="validation-lab" className="scroll-mt-8 border-t-[3px] border-ink py-16 sm:py-20">
+      <p className="mono text-[12px] font-bold uppercase tracking-[0.16em] text-ink">08 / Validation lab · experimental</p>
+      <div className="mt-3 grid gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.6fr)]">
+        <div>
+          <h2 className="display max-w-4xl text-[clamp(2.5rem,6vw,5rem)] leading-[0.95]">Make the method earn its claims.</h2>
+          <p className="mt-5 max-w-3xl text-[1.05rem] text-ink-2">A local test harness for the V0–V10 refinement pathway from the Drive prototype. It is intentionally browser-only: no accounts, server writes, shared study database or user research are enabled here.</p>
+        </div>
+        <aside className="border-2 border-wire bg-paper-2 p-4 sm:p-5" aria-label="Prototype security notice">
+          <p className="label font-bold text-ink">LOCAL PILOT ONLY · NOT SECURE FOR STUDY DATA</p>
+          <p className="mt-2 text-sm">The ledger is editable in browser storage and is not identity-verified. Don’t enter participant names, contact details, sensitive data or confidential builds. A digest detects byte changes only; it does not prove authorship or independence.</p>
+        </aside>
+      </div>
+
+      <div className="mt-10 grid gap-5 lg:grid-cols-3">
+        <article className="border-2 border-ink bg-paper-2 p-5 lg:col-span-2">
+          <p className="label text-ink">DRAFT CLAIM · NOT PREREGISTERED</p>
+          <h3 className="display mt-2 text-2xl">What this pilot can test</h3>
+          <p className="mt-3 max-w-3xl">On an explicitly sampled, permission-cleared set of frozen web builds, a pinned UI Tripwire version helps trained reviewers find and document candidate UI/UX issues. Findings still require human verification; results do not generalize to unsampled pages, states, devices or users.</p>
+          <p className="mt-3 text-sm text-ink-2">Non-claims: no WCAG certification; no guarantee of usability or business outcomes; no aesthetic verdict; no proof that a clean scan is a clean UI.</p>
+          <button className="mono mt-4 inline-block underline decoration-wire decoration-2 underline-offset-4" type="button" onClick={() => download("UI-Tripwire-CLAIMS-draft.md", CLAIMS_MD)}>Download draft claim</button>
+        </article>
+        <article className="border-2 border-ink bg-paper-2 p-5">
+          <p className="label text-ink">PROTOCOL GATES · PROPOSALS</p>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li><strong>T1:</strong> ≥0.80 precision and seeded recall per rule; sufficient denominators required.</li>
+            <li><strong>Repeatability:</strong> ≤5% result flips across 10 runs per condition.</li>
+            <li><strong>T2:</strong> ≥0.80 raw agreement and κ/α ≥0.60 with 3+ raters.</li>
+            <li><strong>T3:</strong> exploratory only; no user-benefit pass threshold is set.</li>
+          </ul>
+          <p className="mt-3 label text-ink">All numbers are unapproved project conventions. Do not collect hold-out data until independent sign-off and a timestamped freeze.</p>
+          <button className="mono mt-4 inline-block underline decoration-wire decoration-2 underline-offset-4" type="button" onClick={() => download("UI-Tripwire-PREREGISTRATION-draft.md", PREREG_MD)}>Download preregistration draft</button>
+        </article>
+      </div>
+
+      <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[["Sub-steps", total], ["Evidence-backed done", overall.done], ["Blocked", overall.blocked], ["Not started", overall.not_started]].map(([label, value]) => (
+          <div key={label} className="border-2 border-ink p-3"><span className="label text-muted">{label}</span><strong className="display mt-1 block text-3xl">{value}</strong></div>
+        ))}
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-y-2 border-ink py-3">
+        <label className="label" htmlFor="phase-filter">Phase</label>
+        <select id="phase-filter" className="min-h-11 w-full min-w-0 max-w-xs border-2 border-ink bg-paper px-2.5 text-[15px]" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="all">All phases ({VALIDATION_PHASES.length})</option>
+          {VALIDATION_PHASES.map((p) => <option key={p.id} value={p.id}>{p.id} · {p.title}</option>)}
+        </select>
+        <button className="btn" type="button" onClick={() => download("ui-tripwire-validation-ledger.json", JSON.stringify({ exportedAt: new Date().toISOString(), mode: "local prototype; unverified identities", claimStatus: "draft", ledger }, null, 2))}>Export local ledger</button>
+        <button className="btn" type="button" onClick={clearAll}>Clear local data</button>
+        <span className="label text-dim" role="status" aria-live="polite">{message}</span>
+      </div>
+
+      <div className="mt-8 space-y-5">
+        {phases.map((phase) => {
+          const ids = phase.steps.flatMap((step) => step.subs.map((sub) => sub.id));
+          const c = counts(ids, ledger);
+          return <details key={phase.id} className="border-2 border-ink bg-paper-2" open={filter !== "all"}>
+            <summary className="cursor-pointer list-none p-4 sm:p-5">
+              <span className="mono mr-3 text-ink">{phase.id}</span><span className="display text-xl sm:text-2xl">{phase.title}</span>
+              <span className="label ml-3 text-dim">{c.done}/{ids.length} evidenced · {c.blocked} blocked · {c.out_of_scope + c.not_applicable} excluded</span>
+              <p className="mt-2 max-w-4xl text-sm text-ink-2">{phase.goal}</p>
+              <p className="mt-2 text-sm"><strong>Exit gate:</strong> {phase.gate}</p>
+            </summary>
+            <div className="border-t-2 border-ink px-4 sm:px-5">
+              {phase.steps.map((step) => <section key={step.id} className="border-b border-ink/30 py-5">
+                <p className="mono text-sm font-bold">{step.id} · {step.title}</p>
+                <p className="mt-1 max-w-3xl text-sm text-ink-2">{step.why}</p>
+                <ol className="mt-4 space-y-4">
+                  {step.subs.map((sub) => {
+                    const entry = ledger[sub.id] ?? blank;
+                    return <li key={sub.id} className="border-l-4 border-wire pl-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="mono text-xs font-bold">{sub.id}</span>
+                        <select aria-label={`Status for ${sub.id}`} className="min-h-9 min-w-0 max-w-full border-2 border-ink bg-paper px-2 text-sm sm:w-auto" value={pendingStatus[sub.id] ?? entry.status} onChange={(e) => setStatus(sub.id, e.target.value as Status)}>
+                          {STATUSES.map((s) => <option key={s} value={s}>{LABEL[s]}</option>)}
+                        </select>
+                      </div>
+                      <p className="mt-1 font-semibold">{sub.text}</p>
+                      <dl className="mt-2 grid gap-2 text-sm md:grid-cols-2">
+                        <div><dt className="label text-muted">Expected evidence</dt><dd>{sub.evidence}</dd></div>
+                        <div><dt className="label text-muted">Pass when</dt><dd>{sub.pass}</dd></div>
+                      </dl>
+                      {!["not_started", "in_progress", "done"].includes(pendingStatus[sub.id] ?? entry.status) && <label className="mt-3 block max-w-xl"><span className="label text-muted">Reason required for {(pendingStatus[sub.id] ?? entry.status).replace(/_/g, " ")}</span><textarea className="mt-1 min-h-20 w-full min-w-0 border-2 border-ink bg-paper px-2.5 py-2 text-[15px]" rows={2} value={entry.reason} onChange={(e) => changeReason(sub.id, e.target.value)} placeholder="Record the specific condition/decision (at least 10 characters)." /></label>}
+                      {entry.evidence.length > 0 && <ul className="mt-3 space-y-2">{entry.evidence.map((ev) => <li key={ev.id} className="break-words border border-ink/30 p-3 text-sm">
+                        <strong className={ev.result === "pass" ? "text-ink" : ev.result === "fail" ? "text-ink" : "text-ink"}>{ev.result.toUpperCase()}</strong> · {ev.title} · reviewer: {ev.reviewer}{ev.independent ? " (self-declared independent)" : ""}
+                        <div className="mono mt-1 text-xs">{ev.fileName} · SHA-256 {ev.sha256}</div>
+                        {ev.reference && <div className="mt-1">Reference: {ev.reference}</div>}{ev.limitation && <div className="mt-1 text-ink-2">Limitations: {ev.limitation}</div>}
+                        <div className="label mt-1 text-muted">{ev.createdAt} · local timestamp, not trusted</div>
+                      </li>)}</ul>}
+                      <details className="mt-3 max-w-3xl">
+                        <summary className="label cursor-pointer underline underline-offset-2">Attach hashed evidence (file stays on this device)</summary>
+                        <form className="mt-3 grid min-w-0 gap-3 border-2 border-ink p-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); void addEvidence(sub.id, e.currentTarget); }}>
+                          <label className="block"><span className="label text-muted">Evidence file</span><input className="mt-1 block min-h-11 w-full min-w-0 max-w-full border-2 border-ink bg-paper px-2 py-1 text-sm" type="file" name="artifact" required /></label>
+                          <label className="block"><span className="label text-muted">Result</span><select className="mt-1 min-h-11 w-full min-w-0 border-2 border-ink bg-paper px-2.5 text-[15px]" name="result"><option value="pass">Pass</option><option value="fail">Fail</option><option value="inconclusive">Inconclusive</option></select></label>
+                          <label className="block"><span className="label text-muted">Reviewer name / study ID (not verified)</span><input className="mt-1 min-h-11 w-full min-w-0 border-2 border-ink bg-paper px-2.5 text-[15px]" name="reviewer" minLength={2} required /></label>
+                          <label className="flex items-center gap-2 self-end text-sm"><input type="checkbox" name="independent" /> I declare I am independent of the method author</label>
+                          <label className="block sm:col-span-2"><span className="label text-muted">Evidence title</span><input className="mt-1 min-h-11 w-full min-w-0 border-2 border-ink bg-paper px-2.5 text-[15px]" name="title" placeholder="Browser run, protocol review…" /></label>
+                          <label className="block sm:col-span-2"><span className="label text-muted">Immutable reference (optional; e.g. commit/path or private registry ID)</span><input className="mt-1 min-h-11 w-full min-w-0 border-2 border-ink bg-paper px-2.5 text-[15px]" name="reference" /></label>
+                          <label className="block sm:col-span-2"><span className="label text-muted">Limitations / what this evidence does not show</span><input className="mt-1 min-h-11 w-full min-w-0 border-2 border-ink bg-paper px-2.5 text-[15px]" name="limitation" /></label>
+                          <button className="btn btn-primary justify-self-start" type="submit">Hash and attach</button>
+                        </form>
+                      </details>
+                    </li>;
+                  })}
+                </ol>
+              </section>)}
+            </div>
+          </details>;
+        })}
+      </div>
+      <p className="mt-8 max-w-4xl border-l-4 border-hold pl-4 text-sm text-ink-2">Pilot safety: this is an untrusted local ledger, not an audit trail. Anyone with browser access can alter it; reviewer identity, consent and independence are unverified; attached files are not uploaded. Use synthetic test artifacts only. Do not report this prototype as having secured the Drive application or run validation research.</p>
+    </section>
+  );
+}
