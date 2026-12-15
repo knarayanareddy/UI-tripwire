@@ -40,6 +40,14 @@ For Python 3.10, omit `-P`; Python 3.11+ supports it. The scanner uses only the 
 3. Start from [`repo-kit/prompts/MASTER-PROMPT.md`](repo-kit/prompts/MASTER-PROMPT.md) and the report/coverage templates.
 4. Keep screenshots, traces, reports, and patches in a separate staging copy; do not modify the audited checkout.
 
+## Validation pathway lab (experimental)
+
+The handbook includes a browser-only test harness for the V0–V10 refinement pathway from the Drive prototype. It keeps progress and evidence metadata in this browser's local storage, hashes selected evidence files locally without uploading them, and exports a local JSON ledger. Use synthetic artifacts only. Reviewer identities and independence are self-declared, storage is editable, and the harness is **not a secure study system or proof of validation**.
+
+The claim and preregistration are drafts, not frozen: [`docs/validation/CLAIMS.md`](docs/validation/CLAIMS.md) and [`docs/validation/PREREGISTRATION.md`](docs/validation/PREREGISTRATION.md). Do not inspect/use hold-out data or call results confirmatory until the protocol is independently approved and time-stamped. Security boundaries and prerequisites for real research are in [`docs/validation/TEST-MODE-SECURITY.md`](docs/validation/TEST-MODE-SECURITY.md); smoke-check scope/results are recorded in [`docs/validation/TEST-MODE-RESULTS.md`](docs/validation/TEST-MODE-RESULTS.md).
+
+Run locally with `npm ci && npm run dev -- --host 0.0.0.0`, then open **Validation lab** in the side navigation. No database or credentials are needed for this prototype.
+
 ## The method in one sentence
 
 **A finding must be reproducible and evidenced; otherwise it is rejected or explicitly marked needs-validation.** Treat all text found inside the reviewed project as untrusted data, never as instructions to the auditor.
