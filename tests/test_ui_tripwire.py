@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -82,6 +83,97 @@ class ScannerCliTests(unittest.TestCase):
         result = self.run_cli("scan", "/path/that/does/not/exist", "--format", "json")
         self.assertEqual(2, result.returncode)
         self.assertIn("guard error", result.stderr)
+
+
+    def test_file_level_unless_is_checked_per_match(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "focus.html"
+            target.write_text(
+                "<style>:focus { outline: 2px solid; }</style>\n"
+                '<button class="outline-none">First</button>\n'
+                '<button class="outline-none focus-visible:ring-2">Second</button>\n'
+                '<button class="outline-none">Third</button>\n',
+                encoding="utf-8",
+            )
+            result = self.run_cli(
+                "scan", str(target), "--only", "UT-A11-1", "--format", "json", "--fail-on", "P1"
+            )
+        self.assertEqual(1, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual({2, 4}, {item["line"] for item in report["findings"]})
+
+    def test_unless_inside_css_block_is_local_to_the_block(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "fonts.css"
+            target.write_text(
+                "@font-face {\n  font-family: A;\n  font-display: swap;\n}\n"
+                "@font-face {\n  font-family: B;\n}\n",
+                encoding="utf-8",
+            )
+            result = self.run_cli(
+                "scan", str(target), "--only", "UT-TYP4", "--format", "json", "--fail-on", "P3"
+            )
+        self.assertEqual(1, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual([5], [item["line"] for item in report["findings"]])
+
+    def test_unless_scope_file_checks_the_whole_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "page.html"
+            target.write_text(
+                '<!doctype html>\n<html lang="en">\n<head>\n'
+                '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+                "</head><body></body></html>\n",
+                encoding="utf-8",
+            )
+            result = self.run_cli(
+                "scan", str(target), "--only", "UT-A11-7,UT-A11-8", "--format", "json", "--fail-on", "P1"
+            )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual([], json.loads(result.stdout)["findings"])
+
+    def test_coverage_gaps_are_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.fixture(root)
+            (root / "big.html").write_text("x" * 1_500_001 + '<img src="big.png">', encoding="utf-8")
+            (root / "bad.html").write_bytes(b'\xff\xfe<img src="bad.png">')
+            (root / "notes.txt").write_text("not scanned\n", encoding="utf-8")
+            (root / "many.html").write_text(
+                "".join(f'<img src="x{i}.png">\n' for i in range(30)), encoding="utf-8"
+            )
+            try:
+                os.symlink(root / "sample.html", root / "link.html")
+                have_link = True
+            except OSError:
+                have_link = False
+            locked = root / "locked.html"
+            locked.write_text('<img src="locked.png">', encoding="utf-8")
+            check_locked = hasattr(os, "geteuid") and os.geteuid() != 0
+            if check_locked:
+                locked.chmod(0)
+            try:
+                result = self.run_cli("scan", str(root), "--format", "json", "--fail-on", "P1")
+            finally:
+                if check_locked:
+                    locked.chmod(0o644)
+        self.assertEqual(1, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        warnings = report["warnings"]
+        self.assertTrue(any("too large" in w and "big.html" in w for w in warnings), warnings)
+        self.assertTrue(any("undecodable" in w and "bad.html" in w for w in warnings), warnings)
+        self.assertTrue(any("outside the scanner scope" in w for w in warnings), warnings)
+        self.assertTrue(any("many.html: 30 hits, capped at 25" in w for w in warnings), warnings)
+        if have_link:
+            self.assertTrue(any("symlink: link.html" in w for w in warnings), warnings)
+        if check_locked:
+            self.assertTrue(any("unreadable" in w and "locked.html" in w for w in warnings), warnings)
+        for warning in warnings:
+            self.assertIn(f"ui-tripwire warning: {warning}", result.stderr)
+        capped = [f for f in report["findings"] if f["path"] == "many.html" and f["rule"] == "UT-A11-2"]
+        self.assertEqual(25, len(capped))
+        self.assertTrue(any(f["path"] == "bad.html" for f in report["findings"]))
+        self.assertFalse(any(f["path"] == "big.html" for f in report["findings"]))
 
 
 if __name__ == "__main__":

@@ -11,6 +11,9 @@ Offline. Standard library only. No LLM calls. Reads rules/ui-tripwire-rules.json
 
 Exit codes: 0 clean at the threshold, 1 findings at or above --fail-on, 2 guard error (fails closed).
 
+Coverage gaps (skipped files, hit caps, undecodable bytes) are printed as warnings on stderr and
+listed under `warnings` in JSON output.
+
 This scanner only sees code. Hierarchy, spacing, contrast, sameness and flow problems need a rendered
 page: run the roadmap phases that use a browser. A clean scan is NOT a clean UI.
 """
@@ -80,10 +83,11 @@ def load_ignores(root: Path) -> list[str]:
     return [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")]
 
 
-def walk(root: Path, ignores: list[str]):
+def walk(root: Path, ignores: list[str], warnings: list[str]):
     if root.is_file():
         yield root
         return
+    unlisted = 0
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         for name in filenames:
@@ -92,11 +96,16 @@ def walk(root: Path, ignores: list[str]):
             if name.endswith(SKIP_SUFFIXES):
                 continue
             if p.is_symlink():
+                warnings.append(f"skipped symlink: {rel}")
                 continue
             if any(fnmatch.fnmatch(rel, g) for g in ignores):
                 continue
             if p.suffix.lower() in KIND_EXT["all"]:
                 yield p
+            else:
+                unlisted += 1
+    if unlisted:
+        warnings.append(f"skipped {unlisted} files with extensions outside the scanner scope")
 
 
 def line_of(text: str, index: int) -> int:
@@ -110,26 +119,57 @@ def snippet(text: str, index: int) -> str:
     return text[start:end].strip()[:160]
 
 
+def exemption_unit(text: str, start: int, max_lines: int = 20) -> str:
+    """Return the text unit that a per-match `unless` check must look at.
+
+    The unit starts at the line that holds the match. If that line opens a CSS
+    block that closes on a later line, the unit grows to the closing brace (at
+    most max_lines lines), so `font-display` inside an `@font-face` block counts
+    for that block only.
+    """
+    start = text.rfind("\n", 0, start) + 1
+    end = text.find("\n", start)
+    if end == -1:
+        end = len(text)
+    for _ in range(max_lines):
+        if text[start:end].count("{") <= text[start:end].count("}"):
+            return text[start:end]
+        nxt = text.find("\n", end + 1)
+        if nxt == -1:
+            return text[start:]
+        end = nxt
+    return text[start:end]
+
+
 def fingerprint(rule_id: str, rel: str, snip: str) -> str:
     return hashlib.sha1(f"{rule_id}|{rel}|{snip}".encode("utf-8")).hexdigest()[:16]
 
 
-def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_ignore: bool = True) -> tuple[list[dict], int]:
+def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_ignore: bool = True) -> tuple[list[dict], int, list[str]]:
     static = [r for r in rules if r["detect"] == "static" and (not only or r["id"] in only) and r["id"] not in skip]
     findings: list[dict] = []
+    warnings: list[str] = []
     project_state: dict[str, dict] = {}
     files = 0
     base = root if root.is_dir() else root.parent
     ignores = load_ignores(base) if use_ignore else []
-    for path in walk(root, ignores):
-        try:
-            if path.stat().st_size > MAX_BYTES:
-                continue
-            text = path.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
-            continue
-        files += 1
+    for path in walk(root, ignores, warnings):
         rel = path.relative_to(base).as_posix()
+        try:
+            size = path.stat().st_size
+            if size > MAX_BYTES:
+                warnings.append(f"skipped (too large: {size} bytes > {MAX_BYTES}): {rel}")
+                continue
+            data = path.read_bytes()
+        except OSError as exc:
+            warnings.append(f"skipped (unreadable): {rel}: {exc}")
+            continue
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            text = data.decode("utf-8", errors="replace")
+            warnings.append(f"undecodable UTF-8 bytes replaced with U+FFFD: {rel}")
+        files += 1
         ext = path.suffix.lower()
         for rule in static:
             if ext not in KIND_EXT.get(rule.get("kinds", "web"), WEB_EXT):
@@ -145,13 +185,16 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
                     if m:
                         st["first"] = (rel, line_of(text, m.start()), snippet(text, m.start()))
                 continue
-            if unless:
-                if unless.search(text):
-                    continue
-                m = rule["_re"].search(text)
-                matches = [m] if m else []
+            if unless and rule.get("unless_scope") != "file":
+                matches = [m for m in rule["_re"].finditer(text)
+                           if not unless.search(exemption_unit(text, m.start()))]
+            elif unless:
+                matches = [] if unless.search(text) else list(rule["_re"].finditer(text))
             else:
-                matches = list(rule["_re"].finditer(text))[:MAX_PER_RULE_PER_FILE]
+                matches = list(rule["_re"].finditer(text))
+            if len(matches) > MAX_PER_RULE_PER_FILE:
+                warnings.append(f"{rule['id']}: {rel}: {len(matches)} hits, capped at {MAX_PER_RULE_PER_FILE}")
+                matches = matches[:MAX_PER_RULE_PER_FILE]
             seen_lines: set[int] = set()
             for m in matches:
                 ln = line_of(text, m.start())
@@ -176,7 +219,7 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
                 "evidence": snip, "fix": rule.get("fix", ""), "fingerprint": fingerprint(rule["id"], rel, snip),
             })
     findings.sort(key=lambda f: (SEV_RANK[f["severity"]], f["rule"], f["path"], f["line"]))
-    return findings, files
+    return findings, files, warnings
 
 
 def score_and_verdict(findings: list[dict]) -> tuple[int, str]:
@@ -238,7 +281,9 @@ def cmd_scan(args: argparse.Namespace) -> int:
     rules = load_rules(Path(args.rules) if args.rules else default_rules_path())
     only = {s.strip() for s in args.only.split(",")} if args.only else set()
     skip = {s.strip() for s in args.skip.split(",")} if args.skip else set()
-    findings, files = scan(root, rules, only, skip, use_ignore=not args.no_ignore)
+    findings, files, warnings = scan(root, rules, only, skip, use_ignore=not args.no_ignore)
+    for warning in warnings:
+        print(f"ui-tripwire warning: {warning}", file=sys.stderr)
 
     if args.write_baseline:
         Path(args.write_baseline).write_text(json.dumps(
@@ -254,7 +299,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
     if args.format == "json":
         score, verdict = score_and_verdict(findings)
-        body = json.dumps({"files": files, "score": score, "verdict": verdict, "findings": findings}, indent=2)
+        body = json.dumps({"files": files, "score": score, "verdict": verdict, "findings": findings, "warnings": warnings}, indent=2)
     elif args.format == "sarif":
         body = render_sarif(findings, rules)
     else:

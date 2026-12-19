@@ -1,7 +1,7 @@
 {
   "version": 1,
   "name": "ui-tripwire-rules",
-  "notes": "Single catalogue for the Python CLI and handbook reference. detect=static rules carry a regex. detect=rendered rules need a browser (axe, Lighthouse, Playwright screenshots). detect=judgment rules need a human or an agent looking at pixels. Regexes are written to compile in both Python re and JavaScript RegExp. The in-browser snippet scanner is not feature-equivalent to the CLI: it does not implement repository walking, ignores, baselines, SARIF, or all project-scoped rules. Scope 'file' = per file, 'project' = across the whole scan. Rules with 'unless' are absence rules: they fire when 'pattern' matches and 'unless' never does.",
+  "notes": "Single catalogue for the Python CLI and handbook reference. detect=static rules carry a regex. detect=rendered rules need a browser (axe, Lighthouse, Playwright screenshots). detect=judgment rules need a human or an agent looking at pixels. Regexes are written to compile in both Python re and JavaScript RegExp. The in-browser snippet scanner is not feature-equivalent to the CLI: it does not implement repository walking, ignores, baselines, SARIF, or all project-scoped rules. Scope 'file' = per file, 'project' = across the whole scan. Rules with 'unless' are absence rules: they fire when 'pattern' matches and 'unless' does not match nearby. For scope 'file' rules the check is per match, or per file when 'unless_scope' is 'file'. For scope 'project' rules it is per project.",
   "severities": {
     "P0": "Blocking: a user cannot complete the primary task, or cannot use the UI at all (keyboard trap, dead-end, unreadable).",
     "P1": "Major: fails a WCAG 2.2 AA criterion or breaks a core state, flow or viewport.",
@@ -193,14 +193,14 @@
     },
     {
       "id": "UT-A11-7", "name": "<html> without lang", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i", "scope": "file",
-      "pattern": "<html\\b", "unless": "<html[^>]*\\blang\\s*=",
+      "pattern": "<html\\b", "unless": "<html[^>]*\\blang\\s*=", "unless_scope": "file",
       "why": "Screen readers need the page language to pronounce text (WCAG 3.1.1).",
       "fix": "Set <html lang=\"en\"> (or the real language).",
       "refs": ["WCAG 3.1.1"]
     },
     {
       "id": "UT-A11-8", "name": "Missing viewport meta", "category": "responsive", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i", "scope": "file",
-      "pattern": "<head\\b", "unless": "name\\s*=\\s*[\"']viewport[\"']",
+      "pattern": "<head\\b", "unless": "name\\s*=\\s*[\"']viewport[\"']", "unless_scope": "file",
       "why": "Without a viewport meta tag mobile browsers render a desktop-width page.",
       "fix": "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
       "refs": ["UI UX Pro Max"]
