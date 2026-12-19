@@ -2,6 +2,8 @@
 
 **Status: NOT FROZEN — DO NOT USE THE HOLD-OUT SET OR CALL RESULTS CONFIRMATORY.**
 
+**Draft revised 2026-12-19:** the earlier per-rule minima (≥30 positive hits, ≥30 negatives and ≥30 seeded instances for every rule) were infeasible across 50 static rules and conflicted with the pathway's V5.2 rule (≥15 seeded defects per build across ≥10 builds). They are replaced by corpus-level minima below. Per-rule results are still reported wherever a denominator exists. This revision is a draft and needs methods-reviewer approval.
+
 This is a concrete starting proposal for V0, not an approved preregistration or a claim that the toolkit is validated. The numeric gates below are **project conventions**, not externally established standards. The methods owner and an independent reviewer must approve/revise them, then commit a frozen version before any hold-out results are collected or examined. If thresholds change after exploratory data, label the work exploratory and start a new hold-out run.
 
 ## 1. Question and scope
@@ -22,8 +24,8 @@ Every metric is reported per rule where meaningful, with numerator, denominator,
 
 | Tier / measure | Proposed pilot gate (project convention) | If gate is missed or evidence is insufficient |
 |---|---|---|
-| T1 static-rule precision | ≥0.80 on hold-out adjudicated candidate hits, with ≥30 independently adjudicated positive hits and ≥30 negative opportunities for that rule. | Below threshold: tighten/rewrite, relabel advisory, split or remove. Insufficient denominator: inconclusive; do not pool unlike rules to pass. |
-| T1 seeded-defect recall | ≥0.80 per rule on the hidden hold-out mutation set, with ≥30 seeded instances per rule where feasible. | Misses are reported by defect type; below gate: tighten/rewrite or demote. Insufficient instances: inconclusive. |
+| T1 static-rule precision | ≥0.80 on the pooled hold-out set of adjudicated candidate hits, with corpus minima of ≥150 adjudicated positive hits and ≥150 adjudicated negative opportunities across the rules tested. Report counts and intervals per rule; apply a per-rule precision gate only where that rule has at least 10 positive hits and 10 negative opportunities. | Below threshold: tighten/rewrite, relabel advisory, split or remove. Insufficient denominator: inconclusive for that rule; do not pool unlike rules to pass a gate. |
+| T1 seeded-defect recall | ≥0.80 across the hidden hold-out mutation set, with corpus minima that match V5.2: ≥15 distinct seeded defects per build across ≥10 builds (≥150 seeded defects in total). Report recall by rule with counts; apply a per-rule recall gate only where that rule has at least 10 seeded instances. | Misses are reported by defect type; below gate: tighten/rewrite or demote. Insufficient instances: inconclusive for that rule. |
 | T1 rendered-check repeatability | At least 10 repeats per fixture/browser condition; ≤5% result-flip rate per check, with at least one known pass and one known fail fixture. | Above gate: mark flaky/advisory, investigate, or remove from gating. |
 | T2 reviewer agreement | At least 3 independent reviewers on the same blinded items; per-rule raw agreement ≥0.80 and Cohen/Fleiss κ or Krippendorff α point estimate ≥0.60. Report bootstrap 95% intervals and prevalence; no variation/undefined statistic is inconclusive, not a pass. | Below gate: clarify rubric, retrain only if training is pre-specified, retest on new items; otherwise advisory. |
 | T2 severity agreement | Weighted κ/α reported with raw agreement; severity thresholds must be selected and frozen before hold-out. | No severity claim until the scale and threshold are approved. |
@@ -49,6 +51,7 @@ Ground truth combines a hidden mutation manifest held by a non-reviewer with ind
 - Reviewer agreement: report raw agreement, prevalence, and the pre-selected multi-rater statistic and interval. Do not use agreement as truth or quality by itself.
 - T3 measures and analysis are descriptive until a separate design, sample-size rationale and decision threshold are approved.
 - Per-rule result categories: **meets candidate gate**, **misses candidate gate**, **inconclusive**, or **not tested**. No N/A/out-of-scope disposition can be used to hide a failed or missing result.
+- Pooled T1 gates use the declared corpus minima. Per-rule gates apply only where the stated denominator exists; do not claim a per-rule pass on fewer instances.
 - Threshold miss: apply the table above. Maximum two development refinement rounds. A changed rule is retested on fresh hold-out material; never reuse a revealed hold-out to claim confirmation.
 
 ## 7. Stopping and deviations

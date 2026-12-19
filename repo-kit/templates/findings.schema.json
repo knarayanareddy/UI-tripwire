@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/knarayanareddy/UI-tripwire/blob/main/repo-kit/templates/findings.schema.json",
-  "title": "UI Tripwire evidence findings",
-  "description": "A finding record for a reviewed UI/UX candidate. Only confirmed findings should be used as defect counts; rejected and needs-validation candidates remain explicit.",
+  "title": "UI Tripwire evidence findings (schema v2)",
+  "$comment": "Schema v2 adds likelihood, confidence, target commit, tool version, evidence hash, reviewer and claim rung, and adds inconclusive/not-tested outcomes. Existing v1 records remain valid because the new fields are optional.",
+  "description": "A finding record for a reviewed UI/UX candidate. Only confirmed findings should be used as defect counts; rejected, inconclusive and needs-validation candidates remain explicit.",
   "type": "array",
   "items": {
     "type": "object",
@@ -19,9 +20,16 @@
       "evidence": {"type": "string", "minLength": 1},
       "trace": {"type": "string", "minLength": 1},
       "disproof": {"type": ["string", "null"]},
+      "likelihood": {"enum": ["high", "medium", "low", null]},
       "impact": {"type": ["string", "null"]},
+      "confidence": {"enum": ["high", "medium", "low", null]},
       "fix": {"type": ["string", "null"]},
-      "status": {"enum": ["confirmed", "rejected", "needs-validation"]}
+      "commit": {"type": ["string", "null"], "description": "Target commit or build under review."},
+      "toolVersion": {"type": ["string", "null"], "description": "Scanner/audit tool name and version that produced the evidence."},
+      "evidenceHash": {"type": ["string", "null"], "description": "SHA-256 of the evidence file, if available."},
+      "reviewer": {"type": ["string", "null"], "description": "Person or agent who confirmed or rejected the candidate."},
+      "claimRung": {"enum": ["observed", "inferred", "unverified", null], "description": "How strong the evidence is: directly observed, inferred from indirect evidence, or not yet verified."},
+      "status": {"enum": ["confirmed", "rejected", "needs-validation", "inconclusive", "not-tested"]}
     }
   }
 }

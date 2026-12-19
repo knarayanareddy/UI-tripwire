@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -38,6 +40,15 @@ class ScannerCliTests(unittest.TestCase):
         ids = [rule["id"] for rule in rules]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual({"static", "rendered", "judgment"}, {rule["detect"] for rule in rules})
+
+    def test_rules_have_schema_v2_contract_fields(self) -> None:
+        data = json.loads(RULES.read_text(encoding="utf-8"))
+        self.assertEqual(2, data["version"])
+        self.assertEqual(["pass", "fail", "inconclusive", "not_tested"], data["outcomes"])
+        for rule in data["rules"]:
+            self.assertIn(rule.get("basis"), {"wcag", "industry-guidance", "tool-heuristic"}, rule["id"])
+            self.assertTrue(rule.get("applies_when"), rule["id"])
+            self.assertEqual(2, rule.get("min_reviewers"), rule["id"])
 
     def test_taste_rules_are_not_p0_or_p1(self) -> None:
         rules = json.loads(RULES.read_text(encoding="utf-8"))["rules"]
@@ -203,6 +214,97 @@ class ScannerCliTests(unittest.TestCase):
         self.assertEqual(25, len(capped))
         self.assertTrue(any(f["path"] == "bad.html" for f in report["findings"]))
         self.assertFalse(any(f["path"] == "big.html" for f in report["findings"]))
+
+
+    def test_static_rule_patterns_compile_and_are_documented(self) -> None:
+        catalogue = json.loads(RULES.read_text(encoding="utf-8"))
+        docs = (ROOT / "repo-kit" / "docs" / "RULES.md").read_text(encoding="utf-8")
+        static = [rule for rule in catalogue["rules"] if rule["detect"] == "static"]
+        self.assertEqual(50, len(static))
+        for rule in static:
+            with self.subTest(rule=rule["id"]):
+                flags = re.I if "i" in rule.get("flags", "") else 0
+                re.compile(rule["pattern"], flags)
+                if rule.get("unless"):
+                    re.compile(rule["unless"], flags)
+                self.assertIn(f"`{rule['id']}`", docs)
+
+    def test_static_rule_positive_fixtures(self) -> None:
+        fixtures = {
+            "UT-COL1": ("a.html", '<div class="bg-indigo-500"></div>\n'),
+            "UT-TYP3": ("a.html", '<meta name="viewport" content="maximum-scale=1">\n'),
+            "UT-TYP4": ("a.css", "@font-face { font-family: A; }\n"),
+            "UT-A11-2": ("a.html", '<img src="hero.png">\n'),
+            "UT-A11-9": ("a.html", '<input placeholder="Email">\n'),
+            "UT-LAY1": ("a.html", '<div class="md:grid-cols-3"></div>\n'),
+            "UT-LAY3": ("a.html", '<div class="backdrop-blur"></div>\n'),
+            "UT-MOT1": ("a.html", '<div class="transition-all"></div>\n'),
+            "UT-MOT2": ("a.html", '<div class="ease-in"></div>\n'),
+            "UT-CPY1": ("a.html", "<p>Supercharge your workflow</p>\n"),
+            "UT-PRF1": ("a.html", '<img src="hero.png" alt="Hero">\n'),
+        }
+        for rule_id, (name, body) in fixtures.items():
+            with self.subTest(rule=rule_id), tempfile.TemporaryDirectory() as tmp:
+                target = Path(tmp) / name
+                target.write_text(body, encoding="utf-8")
+                result = self.run_cli(
+                    "scan", str(target), "--only", rule_id, "--fail-on", "P3", "--format", "json"
+                )
+                self.assertEqual(1, result.returncode, result.stderr)
+                report = json.loads(result.stdout)
+                self.assertIn(rule_id, {item["rule"] for item in report["findings"]})
+
+    def test_scanner_output_has_version_and_rules_metadata(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = self.fixture(Path(tmp))
+            result = self.run_cli("scan", str(target), "--format", "json", "--fail-on", "P0")
+            text_result = self.run_cli("scan", str(target), "--fail-on", "P0")
+        self.assertEqual(0, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual("ui-tripwire", report["scanner"]["name"])
+        self.assertTrue(report["scanner"]["version"])
+        self.assertEqual("2", report["rules_version"])
+        self.assertEqual(hashlib.sha256(RULES.read_bytes()).hexdigest(), report["rules_sha256"])
+        self.assertIn("target_commit", report)
+        first_line = text_result.stdout.splitlines()[0]
+        self.assertIn("ui-tripwire", first_line)
+        self.assertIn("rules v2", first_line)
+        self.assertIn("sha256:", first_line)
+        with tempfile.TemporaryDirectory() as tmp:
+            clean = Path(tmp) / "clean.html"
+            clean.write_text(
+                '<!doctype html>\n<html lang="en"><head><meta name="viewport" '
+                'content="width=device-width, initial-scale=1"></head><body><p>Hello</p></body></html>\n',
+                encoding="utf-8",
+            )
+            clean_result = self.run_cli("scan", str(clean), "--format", "json")
+        self.assertEqual(0, clean_result.returncode, clean_result.stderr)
+        self.assertEqual("CLEAN (static scan only)", json.loads(clean_result.stdout)["verdict"])
+
+    def test_fingerprints_distinguish_identical_occurrences(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "dupes.html"
+            target.write_text('<img src="hero.png">\n<img src="hero.png">\n', encoding="utf-8")
+            first = self.run_cli(
+                "scan", str(target), "--only", "UT-A11-2", "--format", "json"
+            )
+            self.assertEqual(1, first.returncode, first.stderr)
+            findings = json.loads(first.stdout)["findings"]
+            self.assertEqual(2, len(findings))
+            fingerprints = {item["fingerprint"] for item in findings}
+            self.assertEqual(2, len(fingerprints))
+
+            baseline = root / "baseline.json"
+            baseline.write_text(json.dumps({"version": 1, "fingerprints": sorted(fingerprints)}), encoding="utf-8")
+            target.write_text('<img src="hero.png">\n<img src="hero.png">\n<img src="hero.png">\n', encoding="utf-8")
+            second = self.run_cli(
+                "scan", str(target), "--only", "UT-A11-2", "--baseline", str(baseline), "--format", "json"
+            )
+            self.assertEqual(1, second.returncode, second.stderr)
+            remaining = json.loads(second.stdout)["findings"]
+            self.assertEqual(1, len(remaining))
+            self.assertEqual(3, remaining[0]["line"])
 
 
 if __name__ == "__main__":

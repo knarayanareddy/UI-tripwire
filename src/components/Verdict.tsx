@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { scoreOf, sevName, sevOrder } from "../data/rules";
 import type { Severity } from "../data/types";
+import { compileFailures } from "../lib/engine";
 import { useLocalState } from "../lib/store";
 import { cn } from "../utils/cn";
 import { CopyButton, SectionHead, SevChip } from "./ui";
@@ -321,6 +322,7 @@ export function Verdict() {
           <div className={cn("p-4", verdictStyle[verdict])}>
             <p className="text-sm font-semibold opacity-80">Verdict</p>
             <p className="display text-[4.4rem] leading-[0.9]">{verdict}</p>
+            {verdict === "CLEAN" && <p className="text-[13px] font-semibold opacity-80">within tested scope</p>}
           </div>
           <div className="space-y-3 p-4">
             <p className="display text-[5rem] leading-[0.85]">
@@ -328,6 +330,12 @@ export function Verdict() {
               <span className="text-2xl text-muted">/100</span>
             </p>
             <p className="text-[13px] text-muted">Triage aid for the counts entered; CLEAN means no confirmed P0–P2 in the tested scope, not certification.</p>
+            {compileFailures.length > 0 && (
+              <p className="border-2 border-ink bg-wire p-2 text-[13px]">
+                Browser scanner skipped {compileFailures.length} rule{compileFailures.length === 1 ? "" : "s"} whose regex failed to compile:{" "}
+                {compileFailures.map((f) => f.ruleId).join(", ")}. Use the Python CLI as the reference scanner.
+              </p>
+            )}
             <dl className="m-0 space-y-2 text-[15px]">
               <div className="flex justify-between gap-3 border-b border-ink/20 pb-1.5">
                 <dt>Nielsen</dt>

@@ -18,7 +18,7 @@ python3 -P repo-kit/scripts/ui_tripwire.py scan /path/to/project --write-baselin
 python3 -P repo-kit/scripts/ui_tripwire.py scan /path/to/project --baseline .ui-tripwire-baseline.json
 ```
 
-The scanner is standard-library only and uses Python 3.10+. `-P` (safe path mode, available in Python 3.11+) prevents the current directory from shadowing Python modules. On Python 3.10, omit `-P`. The scanner does not execute project code. `--no-ignore` is recommended for audits/CI because a reviewed repository can modify its own `.uitripwireignore`; without it, local scans honor that file. Exit status: `0` no findings at/above the chosen threshold; `1` at least one finding meets it; `2` invalid input/configuration or another guard error.
+The scanner is standard-library only and uses Python 3.9+. `-P` (safe path mode, available only in Python 3.11+) prevents the current directory from shadowing Python modules. On Python 3.9 and 3.10, omit `-P`. The scanner does not execute project code. `--no-ignore` is recommended for audits/CI because a reviewed repository can modify its own `.uitripwireignore`; without it, local scans honor that file. Exit status: `0` no findings at/above the chosen threshold; `1` at least one finding meets it; `2` invalid input/configuration or another guard error.
 
 The CLI scans candidate source/style patterns only. Static findings need validation. Rendered and judgment checks are performed using a real browser, manual review, and optionally dedicated tools. A clean scan is not a clean UI.
 

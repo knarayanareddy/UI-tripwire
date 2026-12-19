@@ -25,7 +25,7 @@ export const PHASES_A: Phase[] = [
           ],
           [
             "Write a threats-to-validity register: author is the only rater, narrow corpus, model drift, tool-version drift, reviewers who know the answer, survivorship in chosen builds.",
-            "THREATS.md.",
+            "docs/validation/THREATS.md.",
             "Each threat has a mitigation, or an accepted-risk note with a named owner.",
           ],
         ],
@@ -38,12 +38,12 @@ export const PHASES_A: Phase[] = [
         [
           [
             "Set numeric thresholds per tier before collecting data, e.g. static-rule precision, judgment-rule inter-rater agreement, seeded-defect recall, user-failure prediction. Label each threshold as ‘project convention’ or cite its source.",
-            "PREREG.md committed before the first study artifact.",
+            "docs/validation/PREREGISTRATION.md committed before the first study artifact.",
             "Commit timestamp precedes the earliest evidence timestamp in the study. Every threshold is a number.",
           ],
           [
             "Define the consequence of missing a threshold: tighten, demote to advisory, split, or remove the rule.",
-            "Decision table in PREREG.md.",
+            "Decision table in docs/validation/PREREGISTRATION.md.",
             "Each outcome is deterministic. No ‘we’ll decide later’.",
           ],
           [
@@ -486,7 +486,7 @@ export const PHASES_A: Phase[] = [
         [4],
         [
           [
-            "Document the sample, WCAG-EM style: core pages, each distinct template, key states, plus a random sample with its seed.",
+            "Document the sample using WCAG-EM 2.0 (W3C Group Note, 2026-07-23; covers websites and apps): core pages, each distinct template, key states, plus a random sample with its seed.",
             "Sample record.",
             "Every template is represented, or its omission is listed.",
           ],

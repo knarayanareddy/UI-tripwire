@@ -13,7 +13,13 @@ interface Compiled {
   unless: RegExp | null;
 }
 
+export interface CompileFailure {
+  ruleId: string;
+  message: string;
+}
+
 const compiled: Compiled[] = [];
+export const compileFailures: CompileFailure[] = [];
 for (const rule of rules) {
   if (rule.detect !== "static" || !rule.pattern) continue;
   const f = (rule.flags ?? "").replace(/[^iu]/g, "");
@@ -23,8 +29,9 @@ for (const rule of rules) {
       re: new RegExp(rule.pattern, f + "g"),
       unless: rule.unless ? new RegExp(rule.unless, f) : null,
     });
-  } catch {
-    // a rule that cannot compile in this engine is skipped, the Python CLI is the reference implementation
+  } catch (err) {
+    // a rule that cannot compile in this engine is skipped; the Python CLI is the reference implementation
+    compileFailures.push({ ruleId: rule.id, message: err instanceof Error ? err.message : String(err) });
   }
 }
 

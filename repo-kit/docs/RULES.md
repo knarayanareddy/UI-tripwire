@@ -1,6 +1,8 @@
 # Rule catalogue
 
-The versioned source of truth is [`../rules/ui-tripwire-rules.json`](../rules/ui-tripwire-rules.json). It contains 75 rules: 50 static candidates, 9 rendered checks, and 16 judgment checks. Each entry includes a stable ID, severity, detection mode, category, rationale, suggested fix, and optional implementation notes/references.
+The versioned source of truth is [`../rules/ui-tripwire-rules.json`](../rules/ui-tripwire-rules.json). It contains 75 rules: 50 static candidates, 9 rendered checks, and 16 judgment checks. Each entry includes a stable ID, severity, detection mode, category, rationale, suggested fix, and optional implementation notes/references. Schema v2 adds a per-rule `basis` (`wcag`, `industry-guidance` or `tool-heuristic`), `applies_when`, `min_reviewers` (2) and a shared outcome vocabulary: `pass`, `fail`, `inconclusive`, `not_tested`.
+
+Rule IDs are stable historical identifiers. The `UT-A11` prefix does not mean every such rule checks an accessibility criterion: `UT-A11-8` is responsive, and `UT-A11-11`, `UT-A11-12` and `UT-A11-13` are motion or state prompts. The `category` field is authoritative.
 
 ## Detection modes
 

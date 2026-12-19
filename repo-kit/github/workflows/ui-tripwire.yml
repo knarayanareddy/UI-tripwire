@@ -45,15 +45,27 @@ jobs:
 
   rendered-a11y:
     # Rendered checks the static scan cannot do. Requires a Playwright + axe suite in the repo (see roadmap Phase 6).
-    if: ${{ hashFiles('tests/a11y/**') != '' }}
+    # hashFiles() is not available in a job-level if, so the check runs in a step.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@<full-commit-sha> # v4
         with:
           persist-credentials: false
+      - name: Check for rendered a11y tests
+        id: a11y
+        run: |
+          if ls tests/a11y/* >/dev/null 2>&1; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@<full-commit-sha> # v4
+        if: steps.a11y.outputs.present == 'true'
         with:
           node-version: 22
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+        if: steps.a11y.outputs.present == 'true'
       - run: npx playwright install --with-deps chromium
+        if: steps.a11y.outputs.present == 'true'
       - run: npx playwright test tests/a11y
+        if: steps.a11y.outputs.present == 'true'

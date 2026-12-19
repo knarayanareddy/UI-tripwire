@@ -31,7 +31,7 @@ python3 -P repo-kit/scripts/ui_tripwire.py rules
 python3 -P repo-kit/scripts/ui_tripwire.py scan /path/to/project --fail-on P1 --no-ignore
 ```
 
-For Python 3.10, omit `-P`; Python 3.11+ supports it. The scanner uses only the Python standard library. A scan exits `0` when no finding meets the threshold, `1` when it does, and `2` for a guard/configuration error. See [`repo-kit/README.md`](repo-kit/README.md) for baseline, JSON/SARIF, prompt, and CI usage.
+The scanner needs Python 3.9 or newer and uses only the Python standard library. `-P` (safe path mode) exists only in Python 3.11+. On Python 3.9 and 3.10, omit `-P`. A scan exits `0` when no finding meets the threshold, `1` when it does, and `2` for a guard/configuration error. See [`repo-kit/README.md`](repo-kit/README.md) for baseline, JSON/SARIF, prompt, and CI usage.
 
 ### Run a full evidence-backed review
 
@@ -79,12 +79,16 @@ tests/                         scanner regression tests
 ```bash
 npm run build
 npm test
-python3 -P repo-kit/scripts/ui_tripwire.py rules
-python3 -P repo-kit/scripts/ui_tripwire.py scan . --fail-on P1
+python3 repo-kit/scripts/ui_tripwire.py rules
+python3 repo-kit/scripts/ui_tripwire.py scan . --fail-on P1
 ```
+
+CI runs `npm test`, `npm run typecheck` and `npm run build` on every push and pull request (`.github/workflows/ci.yml`). A green local run is not a browser or assistive-technology audit.
 
 The self-scan may report low-severity matches in intentionally instructional examples. The root `.uitripwireignore` documents those paths; do not use it as a blanket exception list when auditing another repository.
 
 ## Source trail
 
 The roadmap starts from the user-provided [SAAF Tripwire methodology](https://github.com/knarayanareddy/saaf-tripwire) and the [eight-skills thread](https://x.com/k1rallik/status/2132227610235355458). The handbook maps those ideas to inspectable project tools and published accessibility guidance; see [`repo-kit/docs/TOOLCHAIN.md`](repo-kit/docs/TOOLCHAIN.md) for the tool-to-phase mapping, source links, and verification caveats.
+
+Source-trail caveat (2026-12 review): the X post returned HTTP 402 and the Drive prototype archive returned HTTP 401, so neither could be read. The refinement pathway and the thread summary are transcribed from the user-provided material and were not independently checked against those sources.

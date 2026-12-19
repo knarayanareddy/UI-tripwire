@@ -5,9 +5,9 @@ The V0–V10 UI added to the handbook is a **single-browser prototype**, not the
 ## What this test mode does
 
 - Serves static frontend assets; there are no write API routes or server-side study database in this prototype.
-- Saves only progress and evidence metadata in the current browser's `localStorage` under `ui-tripwire-validation-lab-v1`.
+- Saves only progress and evidence metadata in the current browser's `localStorage` under the pathway-versioned key `ui-tripwire-validation-lab:v2:V0-V10@1`. The old `ui-tripwire-validation-lab-v1` key is read only to show a legacy notice and is never overwritten or migrated. Export and import use local JSON files with pathway, pathway-version, app and schema metadata.
 - Reads a selected evidence file in the browser only to calculate SHA-256; it does not upload the file. The exported ledger contains a filename, digest, reviewer-entered string, declarations and references, not the file bytes.
-- Requires a passing evidence record with a digest before the UI permits a `done` transition, and requires a reason before blocked/N/A/out-of-scope transitions.
+- Requires two distinct reviewer passes, each with a digest, target commit, tool version and environment, before the UI derives `done`; a later `fail`, `inconclusive`, `not_tested` or stale record reverts `done`. Blocked/N/A/out-of-scope dispositions require a reason (10+ characters), approver, date (YYYY-MM-DD) and revisit trigger.
 
 ## What this does not secure or prove
 

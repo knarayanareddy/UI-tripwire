@@ -11,7 +11,7 @@ export const phasesB: Phase[] = [
     lens: "judge",
     tools: ["Playwright (Chromium, WebKit, Firefox)", "Lighthouse CI", "Chrome DevTools throttling", "WebPageTest", "Text-spacing CSS"],
     outputs: ["Breakpoint sweep notes", "Content stress results", "Lighthouse + CWV numbers", "Candidate findings UT-LAY*/PRF*/REN5/6/8"],
-    gate: ["No horizontal scroll at 320px", "CWV measured (lab) with LCP element identified", "Stress strings and RTL tested", "WebKit tested at least once"],
+    gate: ["No horizontal scroll at 320px", "CWV measured with context (lab for LCP/CLS; INP needs field data)", "Stress strings and RTL tested", "WebKit tested at least once"],
     steps: [
       {
         id: "7.1",
@@ -72,7 +72,7 @@ export const phasesB: Phase[] = [
       },
     ],
     prompt:
-      "Phase 7 (Responsive, performance, resilience). Sweep widths 320-1920 continuously and report every break (wrap, overlap, clip, gap) with width. Stress content (60-char unbroken names, RTL, +40% expansion, 0/1/10,000 items, missing images). Run Lighthouse mobile on a production build and report LCP element, CLS culprits and INP for the top 3 interactions. Report numbers, not adjectives. Test WebKit and Firefox at least once. Anything not measured goes to NEEDS-VALIDATION.",
+      "Phase 7 (Responsive, performance, resilience). Sweep widths 320-1920 continuously and report every break (wrap, overlap, clip, gap) with width. Stress content (60-char unbroken names, RTL, +40% expansion, 0/1/10,000 items, missing images). Run Lighthouse mobile on a production build and report LCP element and CLS culprits; Lighthouse lab cannot measure INP, so use field data (CrUX/RUM) for INP or mark it unmeasured. Report numbers, not adjectives. Test WebKit and Firefox at least once. Anything not measured goes to NEEDS-VALIDATION.",
   },
   {
     n: 8,
@@ -374,7 +374,7 @@ export const phasesB: Phase[] = [
     lens: "fix",
     tools: ["frontend-design", "Impeccable steering commands", "ui-ux-pro-max", "shadcn skill", "Figma implement-design", "emil-design-eng", "Taste Skill"],
     outputs: ["Direction statement + tokens", "Staging patches", "Before/after screenshot pairs", "Re-run scan + axe results"],
-    gate: ["P0 and P1 fixed and re-tested at all viewports/themes/states", "Direction written in words before pixels", "Lookalike test re-run on the new design", "Scanner + axe clean at the threshold"],
+    gate: ["P0 and P1 fixed and re-tested at all viewports/themes/states", "Direction written in words before pixels", "Lookalike test re-run on the new design (judgment candidate, not a pass/fail gate)", "Scanner and axe re-run as review aids; every remaining hit triaged (not a pass gate)"],
     steps: [
       {
         id: "12.1",

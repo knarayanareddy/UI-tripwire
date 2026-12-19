@@ -1,0 +1,29 @@
+# Changelog
+
+## 1.0.0 — 2026-12-19
+
+First versioned snapshot.
+
+### Added
+
+- Active CI workflow (`.github/workflows/ci.yml`): scanner tests, kit packaging test, typecheck and build.
+- Validation docs: pathway reconciliation, threat register, governance, license and code owners.
+- Rule contract note that `UT-A11-*` ids are historical and the `category` field is authoritative.
+- Scanner coverage warnings, per-match `unless` evaluation and metadata in output.
+
+### Changed
+
+- Sameness rules `UT-SAM1` and `UT-SAM9` now default to P2, matching the severity guide.
+- `UT-REN2`, `UT-REN6` and `UT-TYP5` text matches the thresholds and WCAG criteria it cites.
+- Preregistration minima are corpus-level, aligned with V5.2, and marked for feasibility review.
+- Findings schema adds likelihood, confidence, commit, tool version, evidence hash, reviewer and claim rung fields.
+- Playwright a11y template collects axe `incomplete` results, reports target-size candidates without failing, and checks both motion settings.
+- CI template uses `npm ci --ignore-scripts` and moves the test-presence check out of the job-level `if`.
+- README states Python 3.9+ support and that `-P` needs Python 3.11+.
+
+### Fixed
+
+- Unknown `--only`/`--skip` rule ids exit 2 instead of scanning everything.
+- `unless` is checked per match or per CSS block, so one exemption no longer hides all hits in a file.
+- Scanner warns on skipped symlinks, unreadable or oversized files, invalid UTF-8 and the hit cap.
+- WCAG mapping fixes for `UT-A11-6`, `UT-A11-10`, `UT-A11-11` and `UT-REN7`.

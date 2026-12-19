@@ -11,7 +11,7 @@
 
 ## 1. Verdict
 
-**Verdict:** BLOCKED | FIX FIRST | REVIEW | CLEAN
+**Verdict:** BLOCKED | FIX FIRST | REVIEW | CLEAN (within tested scope)
 **Triage score:** __ / 100 (`max(0, 100 - 10*P0 - 5*P1 - 2*P2 - 1*P3)`; not a validated UX metric)
 **Nielsen heuristics:** __ / 40 (n/a: __ , renormalised: __ / __)
 **Cognitive load failures:** __ / 8
@@ -42,7 +42,7 @@ Every unit ends `covered` (owning check + one-line result) or `out_of_scope` (na
 | Copy | | | UT-CPY*, UT-SAM10 |
 | Motion | | | UT-MOT* |
 
-Swap test: pass / fail. Blur test: pass / fail. Lookalike test (3 judges, N correct picks): __. Second-order defaults present: __.
+Swap test: pass / fail / inconclusive / not_tested. Blur test: pass / fail / inconclusive / not_tested. Lookalike test (3 judges, N correct picks): __. Second-order defaults present: __.
 
 ## 4. Findings
 
@@ -51,6 +51,7 @@ Swap test: pass / fail. Blur test: pass / fail. Lookalike test (3 judges, N corr
 - **Evidence:** screenshot `.ui-tripwire/shots/...png`, selector, computed style or axe node
 - **Trace:** user action -> element -> observed result (file:line if known)
 - **Likelihood / Impact / Confidence:** high / blocks sign-up / high (reasons)
+- **Claim rung:** observed | inferred | unverified  **Status:** confirmed | rejected | inconclusive | not-tested
 - **Disproof attempt:** what was tried to kill it; why it survived
 - **Variants:** found in N other places (list)
 

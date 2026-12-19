@@ -12,7 +12,8 @@ Offline. Standard library only. No LLM calls. Reads rules/ui-tripwire-rules.json
 Exit codes: 0 clean at the threshold, 1 findings at or above --fail-on, 2 guard error (fails closed).
 
 Coverage gaps (skipped files, hit caps, undecodable bytes) are printed as warnings on stderr and
-listed under `warnings` in JSON output.
+listed under `warnings` in JSON output. Output carries scanner/rules versions, a rules sha256 and
+the target git commit. Finding fingerprints include an occurrence index per file.
 
 This scanner only sees code. Hierarchy, spacing, contrast, sameness and flow problems need a rendered
 page: run the roadmap phases that use a browser. A clean scan is NOT a clean UI.
@@ -25,6 +26,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -42,6 +44,7 @@ SEV_WEIGHT = {"P0": 10, "P1": 5, "P2": 2, "P3": 1}
 MAX_BYTES = 1_500_000
 MAX_PER_RULE_PER_FILE = 25
 IGNORE_FILE = ".uitripwireignore"
+SCANNER_VERSION = "1.1.0"
 
 
 class GuardError(Exception):
@@ -74,6 +77,27 @@ def load_rules(path: Path) -> list[dict]:
             except (re.error, KeyError) as exc:
                 raise GuardError(f"{rule['id']}: bad pattern: {exc}") from exc
     return rules
+
+
+def rules_metadata(path: Path) -> tuple[str, str]:
+    """Return the rules file version and the sha256 of its raw bytes."""
+    data = path.read_bytes()
+    meta = json.loads(data.decode("utf-8"))
+    return str(meta.get("version", "unknown")), hashlib.sha256(data).hexdigest()
+
+
+def target_commit(root: Path) -> str | None:
+    """Return the git HEAD commit for the scanned tree, or None when it is not a git repo."""
+    base = root if root.is_dir() else root.parent
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(base), "rev-parse", "HEAD"],
+            capture_output=True, text=True, check=False, timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    commit = result.stdout.strip()
+    return commit if result.returncode == 0 and commit else None
 
 
 def load_ignores(root: Path) -> list[str]:
@@ -141,8 +165,13 @@ def exemption_unit(text: str, start: int, max_lines: int = 20) -> str:
     return text[start:end]
 
 
-def fingerprint(rule_id: str, rel: str, snip: str) -> str:
-    return hashlib.sha1(f"{rule_id}|{rel}|{snip}".encode("utf-8")).hexdigest()[:16]
+def fingerprint(rule_id: str, rel: str, snip: str, occurrence: int = 1) -> str:
+    """Hash rule, path, snippet and the occurrence index within that file.
+
+    The occurrence index keeps two identical lines in the same file distinct,
+    so a baseline that accepts the first hit does not hide a later new one.
+    """
+    return hashlib.sha1(f"{rule_id}|{rel}|{snip}|{occurrence}".encode("utf-8")).hexdigest()[:16]
 
 
 def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_ignore: bool = True) -> tuple[list[dict], int, list[str]]:
@@ -196,16 +225,19 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
                 warnings.append(f"{rule['id']}: {rel}: {len(matches)} hits, capped at {MAX_PER_RULE_PER_FILE}")
                 matches = matches[:MAX_PER_RULE_PER_FILE]
             seen_lines: set[int] = set()
+            occurrences: dict[str, int] = {}
             for m in matches:
                 ln = line_of(text, m.start())
                 if ln in seen_lines:
                     continue
                 seen_lines.add(ln)
                 snip = snippet(text, m.start())
+                occurrences[snip] = occurrences.get(snip, 0) + 1
                 findings.append({
                     "rule": rule["id"], "name": rule["name"], "severity": rule["severity"],
                     "category": rule.get("category", ""), "path": rel, "line": line_of(text, m.start()),
-                    "evidence": snip, "fix": rule.get("fix", ""), "fingerprint": fingerprint(rule["id"], rel, snip),
+                    "evidence": snip, "fix": rule.get("fix", ""),
+                    "fingerprint": fingerprint(rule["id"], rel, snip, occurrences[snip]),
                 })
     for rule in static:
         if rule.get("scope") != "project":
@@ -233,11 +265,13 @@ def score_and_verdict(findings: list[dict]) -> tuple[int, str]:
         return score, "FIX FIRST"
     if counts["P2"]:
         return score, "REVIEW"
-    return score, "CLEAN (static only)"
+    return score, "CLEAN (static scan only)"
 
 
-def render_text(findings: list[dict], files: int) -> str:
+def render_text(findings: list[dict], files: int, header: str = "") -> str:
     out = []
+    if header:
+        out.append(header)
     for f in findings:
         out.append(f"{f['path']}:{f['line']} [{f['severity']}] {f['rule']} {f['name']}")
         out.append(f"    evidence: {f['evidence']}")
@@ -286,6 +320,9 @@ def cmd_scan(args: argparse.Namespace) -> int:
         unknown = sorted(selected - known)
         if unknown:
             raise GuardError(f"unknown rule id in {flag}: {', '.join(unknown)}")
+    rules_path = Path(args.rules) if args.rules else default_rules_path()
+    rules_version, rules_sha256 = rules_metadata(rules_path)
+    commit = target_commit(root)
     findings, files, warnings = scan(root, rules, only, skip, use_ignore=not args.no_ignore)
     for warning in warnings:
         print(f"ui-tripwire warning: {warning}", file=sys.stderr)
@@ -302,13 +339,20 @@ def cmd_scan(args: argparse.Namespace) -> int:
             raise GuardError(f"cannot read baseline: {exc}") from exc
         findings = [f for f in findings if f["fingerprint"] not in accepted]
 
+    meta = {
+        "scanner": {"name": "ui-tripwire", "version": SCANNER_VERSION},
+        "rules_version": rules_version,
+        "rules_sha256": rules_sha256,
+        "target_commit": commit,
+    }
     if args.format == "json":
         score, verdict = score_and_verdict(findings)
-        body = json.dumps({"files": files, "score": score, "verdict": verdict, "findings": findings, "warnings": warnings}, indent=2)
+        body = json.dumps({**meta, "files": files, "score": score, "verdict": verdict, "findings": findings, "warnings": warnings}, indent=2)
     elif args.format == "sarif":
         body = render_sarif(findings, rules)
     else:
-        body = render_text(findings, files)
+        header = f"ui-tripwire {SCANNER_VERSION} | rules v{rules_version} sha256:{rules_sha256[:12]} | target {commit or 'unknown'}"
+        body = render_text(findings, files, header)
     if args.output:
         Path(args.output).write_text(body, encoding="utf-8")
     else:

@@ -293,7 +293,7 @@ export const phasesA: Phase[] = [
     lens: "judge",
     tools: ["Impeccable critique", "taste-skill", "ui-ux-ai-slop-fixer", "frontend-design", "Screenshot matrix", "Image blur"],
     outputs: ["Sameness profile (6 axes, 0-4)", "Results of 4 tests", "Distinctiveness inventory", "Candidate findings UT-SAM*/COL*/TYP*/LAY*/CPY*"],
-    gate: ["All six axes scored with evidence", "Swap, blur, lookalike and headline-transplant tests done", "'One memorable thing' identified, or its absence logged as P2 (UT-SAM8)"],
+    gate: ["All six axes scored with evidence", "Swap, blur, lookalike and headline-transplant tests done", "'One memorable thing' identified, or its absence recorded as a judgment candidate (UT-SAM8; not an automatic defect)"],
     steps: [
       {
         id: "4.1",
@@ -304,6 +304,7 @@ export const phasesA: Phase[] = [
           "Defaults arrive together: indigo gradient + Inter + compressed type scale + three icon cards + soft shadows + blur.",
           "Second-order defaults replace first-order ones: cream + terracotta + display serif, near-black + one acid accent, mono caps labels, 01/02/03, one coloured word.",
           "Rule of thumb for the audit: a tell is a default nobody overrode. Ask 'was this chosen?', never 'is purple bad?'.",
+          "This is not a blacklist: record product intent first. A default is a concern only when it is unexamined, repeated, unsupported by intent, or hides the product's identity. Do not flag a font, colour or tool by name alone.",
         ],
       },
       {
@@ -325,11 +326,11 @@ export const phasesA: Phase[] = [
         title: "Run the four tests",
         why: "Tests give you a verdict you can defend.",
         subs: [
-          "SWAP TEST: cover the logo/name; swap in a competitor's. If nothing feels wrong, UT-SAM1 fails.",
+          "SWAP TEST: cover the logo/name; swap in a competitor's. If nothing feels wrong, record a judgment candidate (UT-SAM1).",
           "BLUR TEST: blur `_first-viewport.png` to ~8px. Can you tell where to look first? Is there a clear focal point (UT-SAM5)?",
           "LOOKALIKE TEST: shuffle your screenshot among the default-AI baseline and 5 competitors; ask 3 people to pick yours. Record correct picks (UT-SAM9).",
           "HEADLINE TRANSPLANT: paste your headlines into a different product's page. Do they still fit (UT-SAM10)?",
-          "SKELETON COUNT: list sections; 6+ matches with the AI median skeleton fails UT-SAM2.",
+          "SKELETON COUNT: list sections; 6+ matches with the AI median skeleton flags UT-SAM2 for review.",
         ],
       },
       {
@@ -368,7 +369,7 @@ export const phasesA: Phase[] = [
       },
     ],
     prompt:
-      "Phase 4 (Sameness). Using the screenshot matrix and the code, score colour/type/layout/imagery/copy/motion 0-4 (4 = distinctive) WITH evidence (selector, screenshot, computed style). Run swap, blur, headline-transplant and skeleton-count tests and report each pass/fail. Check second-order defaults (cream+terracotta+serif, near-black+acid accent, mono caps labels, 01/02/03, one coloured word). Then list what IS distinctive and must be protected. Cite rule ids UT-SAM*/COL*/TYP*/LAY*/CPY*. Do not report a tell if DESIGN.md names it as a deliberate choice.",
+      "Phase 4 (Sameness). Using the screenshot matrix and the code, score colour/type/layout/imagery/copy/motion 0-4 (4 = distinctive) WITH evidence (selector, screenshot, computed style). Run swap, blur, headline-transplant and skeleton-count tests and report each result. Check second-order defaults (cream+terracotta+serif, near-black+acid accent, mono caps labels, 01/02/03, one coloured word). Then list what IS distinctive and must be protected. Cite rule ids UT-SAM*/COL*/TYP*/LAY*/CPY*. This is not a blacklist: record product intent first; treat a default as a concern only when unexamined, repeated, unsupported by intent, or hiding identity. Do not report a tell if DESIGN.md names it as a deliberate choice.",
   },
   {
     n: 5,

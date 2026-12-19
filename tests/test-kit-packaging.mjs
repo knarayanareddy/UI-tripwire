@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createServer } from "vite";
 import JSZip from "jszip";
 
@@ -52,6 +53,8 @@ try {
   assert.ok(readme.includes("scripts/ui_tripwire.py"), "portable README should use flattened kit paths");
   assert.ok(!readme.includes("repo-kit/scripts/"), "portable README must not retain source-repo prefixes");
   assert.equal((roadmap.match(/^## Phase \d+:/gm) ?? []).length, 14, "generated roadmap must include phases 0-13");
+  const committedRoadmap = await readFile(new URL("../repo-kit/docs/ROADMAP.md", import.meta.url), "utf8");
+  assert.equal(committedRoadmap, roadmap, "committed repo-kit/docs/ROADMAP.md must match the generated roadmap");
   assert.equal(rules.rules.length, 75, "catalogue should include all rules");
   assert.ok(workflow.includes("/repo-kit/scripts/ui_tripwire.py"), "CI template must use the trusted source repository path");
   assert.ok(workflow.includes("--no-ignore"), "CI template must not trust ignore rules from the PR under test");

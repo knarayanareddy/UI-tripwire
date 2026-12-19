@@ -44,7 +44,12 @@ function Strip() {
                 <span className="flex items-baseline justify-between">
                   <span className="display text-3xl leading-none">{String(p.n).padStart(2, "0")}</span>
                   {complete && (
-                    <span className={cn("mono px-1 text-[12px]", on ? "bg-wire text-ink" : "bg-ink text-wire")}>ticked</span>
+                    <span
+                      className={cn("mono px-1 text-[12px]", on ? "bg-wire text-ink" : "bg-ink text-wire")}
+                      title="self-ticked, unevidenced"
+                    >
+                      self-ticked
+                    </span>
                   )}
                 </span>
                 <span className="mt-1 block text-[13px] font-semibold leading-tight">{p.title.split(":")[0]}</span>
@@ -58,7 +63,7 @@ function Strip() {
                   />
                 </span>
                 <span className="sr-only">
-                  {pr.d} of {pr.total} sub-steps ticked
+                  {pr.d} of {pr.total} sub-steps self-ticked, unevidenced
                 </span>
               </button>
             </li>
@@ -77,6 +82,8 @@ function Detail() {
   const checklist = () =>
     [
       `# Phase ${p.n}: ${p.title}`,
+      "",
+      "Self-ticked checklist (unevidenced; ticks do not mark a phase as passed).",
       "",
       "## Exit gate",
       ...p.gate.map((g, i) => `- [${done[`g${p.n}.${i}`] ? "x" : " "}] ${g}`),
@@ -106,7 +113,7 @@ function Detail() {
             <Chip>{lensLabel[p.lens]}</Chip>
             <Chip>{p.time}</Chip>
             <span className="mono text-[12px] text-ink-2">
-              {pr.d}/{pr.total} sub-steps · {pr.gates}/{pr.gateTotal} gates
+              {pr.d}/{pr.total} sub-steps self-ticked · {pr.gates}/{pr.gateTotal} gate boxes self-ticked
             </span>
           </div>
         </div>
@@ -134,7 +141,9 @@ function Detail() {
 
       <div className="mt-6 border-2 border-ink bg-wire/90 p-4">
         <h4 className="display text-2xl">Exit gate</h4>
-        <p className="text-[13px] text-ink-2">Do not leave this phase until every box is true.</p>
+        <p className="text-[13px] text-ink-2">
+          Do not leave this phase until every box is true. These boxes are self-ticked and unevidenced; they do not certify a pass.
+        </p>
         <ul className="mt-2 list-none space-y-1.5 p-0">
           {p.gate.map((g, i) => {
             const id = `g${p.n}.${i}`;
@@ -183,7 +192,7 @@ function Detail() {
                   })}
                 </ul>
                 <p className="mono mt-1.5 text-[12px] text-muted">
-                  {sd}/{s.subs.length} done
+                  {sd}/{s.subs.length} ticked (self-reported)
                 </p>
                 {s.cmd && (
                   <div className="mt-3">
@@ -248,7 +257,8 @@ export function Roadmap() {
         lede={
           <>
             {totals.phases} phases, {totals.steps} steps, {totals.subs} sub-steps. Each phase has a goal, tools, outputs and an exit gate. Tick as you
-            go; progress is saved in this browser only. Work them in order: deterministic tools first, judgment second, disproof before you report.
+            go; progress is saved in this browser only. Ticks are self-reported and unevidenced: they never mark a phase as passed. Work them in order:
+            deterministic tools first, judgment second, disproof before you report.
           </>
         }
       >

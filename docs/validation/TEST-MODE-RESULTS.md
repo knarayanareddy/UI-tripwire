@@ -9,7 +9,7 @@ The refinement pathway was imported from Drive `refining-ui-ux-review-roadmap.zi
 ## Checks performed
 
 - `npm run typecheck` — passed.
-- `npm test` — passed: five Python scanner tests plus the portable-kit archive check (22 files).
+- `npm test` — passed: Python scanner tests plus the portable-kit archive check (21 files, about 229 kB). Counts and sizes are at the run date and must be rerun after changes.
 - `npm run build` — passed; single-file artifact 789.63 kB (254.17 kB gzip) at this run.
 - Playwright against local production preview, Chromium 158.0.8127.0: selected a synthetic text artifact, calculated a SHA-256 digest in-browser without uploading it, attached evidence metadata, verified `done` is blocked without passing evidence, verified reason-gated out-of-scope status, reloaded and confirmed both dispositions and the evidence digest persisted. No page errors.
 - axe-core WCAG 2.2 AA tags scoped to `#validation-lab`: zero automated violations at 320/390/1440 CSS px with V0 and an evidence form open. There was one incomplete/manual-check item at 320/390px. This is a component-scoped automated check, not a full-page accessibility audit or conformance claim.
