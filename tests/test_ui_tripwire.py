@@ -84,6 +84,26 @@ class ScannerCliTests(unittest.TestCase):
         self.assertEqual(2, result.returncode)
         self.assertIn("guard error", result.stderr)
 
+    def test_unknown_rule_filters_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = self.fixture(Path(tmp))
+            for flag in ("--only", "--skip"):
+                with self.subTest(flag=flag):
+                    result = self.run_cli("scan", str(target), flag, "UT-NOPE")
+                    self.assertEqual(2, result.returncode, result.stderr)
+                    self.assertIn(f"unknown rule id in {flag}", result.stderr)
+                    self.assertIn("UT-NOPE", result.stderr)
+
+    def test_known_rule_filter_is_applied(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = self.fixture(Path(tmp))
+            result = self.run_cli(
+                "scan", str(target), "--only", "UT-A11-2", "--format", "json", "--fail-on", "P1"
+            )
+        self.assertEqual(1, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual({"UT-A11-2"}, {item["rule"] for item in report["findings"]})
+
 
     def test_file_level_unless_is_checked_per_match(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

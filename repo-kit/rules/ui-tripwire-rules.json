@@ -187,7 +187,7 @@
     {
       "id": "UT-A11-6", "name": "Paste blocked on an input", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "\\bonPaste\\s*=\\s*\\{[^}]*preventDefault|\\bonpaste\\s*=\\s*[\"']?\\s*return\\s+false",
-      "why": "Blocking paste breaks password managers and fails WCAG 3.3.8 (Accessible Authentication).",
+      "why": "Blocking paste breaks password managers. On login or password fields, it can fail WCAG 3.3.8 (Accessible Authentication).",
       "fix": "Remove the handler.",
       "refs": ["WCAG 3.3.8", "Web Interface Guidelines"]
     },
@@ -215,14 +215,14 @@
     {
       "id": "UT-A11-10", "name": "Hover-only reveal", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "scope": "file",
       "pattern": "\\bgroup-hover:(?:opacity-100|visible|block|flex)\\b", "unless": "group-focus|focus-within|focus-visible:opacity|focus:opacity",
-      "why": "Controls revealed only on hover are unreachable by keyboard and touch.",
+      "why": "Controls revealed only on hover are unreachable by keyboard (WCAG 2.1.1) and touch.",
       "fix": "Mirror every hover reveal with focus-within / focus-visible, and keep it visible on touch.",
-      "refs": ["WCAG 1.4.13", "Web Interface Guidelines"]
+      "refs": ["WCAG 2.1.1", "Web Interface Guidelines"]
     },
     {
       "id": "UT-A11-11", "name": "Motion with no reduced-motion handling anywhere", "category": "motion", "severity": "P2", "detect": "static", "kinds": "all", "flags": "i", "scope": "project",
       "pattern": "\\banimate-(?:pulse|bounce|ping|spin)\\b|@keyframes|framer-motion|from\\s+['\"]motion/react['\"]|\\bgsap\\b", "unless": "prefers-reduced-motion|useReducedMotion|motion-reduce:|motion-safe:|MotionConfig",
-      "why": "Animation with no prefers-reduced-motion path fails WCAG 2.3.3 intent and can trigger vestibular symptoms.",
+      "why": "Animation with no prefers-reduced-motion path can trigger vestibular symptoms. WCAG 2.3.3 (Animation from Interactions, Level AAA) expects a way to disable interaction-triggered motion.",
       "fix": "Add a global @media (prefers-reduced-motion: reduce) block and/or useReducedMotion in the motion layer.",
       "refs": ["WCAG 2.3.3", "taste-skill", "Emil Kowalski"]
     },
@@ -494,10 +494,10 @@
     },
     {
       "id": "UT-REN7", "name": "Heading structure broken", "category": "a11y", "severity": "P2", "detect": "rendered",
-      "why": "Skipped or multiple h1 levels confuse screen reader navigation and signal div-soup.",
+      "why": "Skipped heading levels alone are an axe best-practice finding, not a WCAG failure. Missing or misleading headings also weaken WCAG 1.3.1 and 2.4.6, and confusing heading order hinders screen reader navigation.",
       "fix": "One h1; levels descend without gaps; style with classes not tags.",
-      "how": "axe heading-order rule or a Playwright DOM walk.",
-      "refs": ["WCAG 1.3.1"]
+      "how": "axe heading-order rule (best practice, not a WCAG failure by itself) or a Playwright DOM walk; confirm missing or misleading headings by hand.",
+      "refs": ["WCAG 1.3.1", "WCAG 2.4.6", "axe-core heading-order (best practice)"]
     },
     {
       "id": "UT-REN8", "name": "Text resize/spacing breaks layout", "category": "responsive", "severity": "P2", "detect": "rendered",
