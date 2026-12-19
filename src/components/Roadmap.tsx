@@ -169,7 +169,7 @@ function Detail() {
               <p className="display text-[2.6rem] leading-none text-ink/55" aria-hidden="true">
                 {s.id}
               </p>
-              <div>
+              <div className="min-w-0">
                 <h4 id={`step-${s.id}`} className="display text-3xl">
                   {s.title}
                 </h4>

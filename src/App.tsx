@@ -51,7 +51,7 @@ function Footer() {
           <ul className="mt-3 list-none columns-1 gap-8 p-0 text-[14px] sm:columns-2">
             {sources.map(([t, u]) => (
               <li key={u} className="mb-1.5 break-inside-avoid">
-                <a href={u} rel="noreferrer" className="underline decoration-wire decoration-2 underline-offset-4 hover:bg-wire">
+                <a href={u} rel="noreferrer" className="inline-block py-1 underline decoration-wire decoration-2 underline-offset-4 hover:bg-wire">
                   {t}
                 </a>
               </li>

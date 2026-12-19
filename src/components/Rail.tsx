@@ -123,7 +123,7 @@ export function Rail() {
           <Progress />
           <a
             href="https://github.com/knarayanareddy/UI-tripwire"
-            className="mono mt-5 block break-all text-[12px] text-ink-2 underline decoration-wire decoration-2 underline-offset-4 hover:text-ink"
+            className="mono mt-5 block break-all py-1 text-[12px] text-ink-2 underline decoration-wire decoration-2 underline-offset-4 hover:text-ink"
           >
             knarayanareddy/UI-tripwire
           </a>

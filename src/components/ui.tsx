@@ -88,7 +88,7 @@ export function Chip({ children, className }: { children: ReactNode; className?:
 
 export function CodeBlock({ code, label, maxH }: { code: string; label?: string; maxH?: string }) {
   return (
-    <div className="bg-ink text-paper">
+    <div className="min-w-0 bg-ink text-paper">
       <div className="flex items-center justify-between gap-3 border-b border-paper/20 px-3 py-1.5">
         <span className="text-[12px] text-paper/70">{label ?? "terminal"}</span>
         <CopyButton text={code} tone="ink" className="min-h-7 px-2 text-[12px]" />
@@ -96,6 +96,7 @@ export function CodeBlock({ code, label, maxH }: { code: string; label?: string;
       <pre
         className={cn("scroll-thin m-0 overflow-auto p-3 text-[13px] leading-relaxed", maxH)}
         tabIndex={0}
+        role="region"
         aria-label={label ?? "code"}
       >
         <code>{code}</code>

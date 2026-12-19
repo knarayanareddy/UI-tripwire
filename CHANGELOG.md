@@ -9,6 +9,8 @@
 - Scanner security tests (`tests/test_scanner_security.py`): symlinks and loops, named pipes, non-regular targets, size-limit boundary, unreadable and non-UTF-8 ignore files, unreadable source files, hostile names and content, regex slowdown guard.
 - `SECURITY.md` private reporting policy and `docs/validation/SECURITY-REVIEW-BRIEF.md` for an independent reviewer (not yet performed).
 - Validation Lab logic tests (`tests/test-validation-lab.mjs`) for parsing, status derivation, stale commits, exclusions, storage keys, legacy v1 notice, export and round-trip import.
+- Playwright smoke tests for the handbook (`tests/e2e/app-smoke.spec.ts`): page load, roadmap ticks, rule basis filters, Validation Lab evidence, export/import and storage recovery.
+- Own-site accessibility checks (`tests/e2e/a11y.spec.ts`) with axe at 1440, 390 and 320 px, horizontal overflow, keyboard focus, reduced motion and 24 px target size. `npm run test:e2e` builds and serves a local preview. Results and limits are in `docs/validation/SITE-A11Y.md`.
 
 ### Changed
 
@@ -17,6 +19,13 @@
 - The Rule catalogue UI shows the basis, filters by basis and marks tool heuristics as "heuristic only".
 - The scanner skips symlinked directories and non-regular files with a warning, fails closed on an unreadable ignore file, and escapes control characters in terminal output.
 - Validation Lab ledger logic moved to `src/lib/labLedger.ts`. Exclusion dates must be real calendar dates, so `2026-02-30` is rejected. Import rejects prototype-polluting entry keys.
+
+### Fixed
+
+- The handbook no longer overflows horizontally at 320 or 390 px: Roadmap step content and code blocks can shrink inside grids.
+- The SAAF → UI Tripwire mapping table scroll area is keyboard focusable and has a region name.
+- Score and code-block labels no longer put `aria-label` on plain `div` or `pre` elements.
+- Checkboxes and the sidebar repository link meet the 24 px minimum target size.
 
 ## 1.0.0 — 2026-12-19
 

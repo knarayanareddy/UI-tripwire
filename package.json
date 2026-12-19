@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "python3 -m unittest discover -s tests -v && node tests/test-kit-packaging.mjs && node tests/test-rule-fixtures.mjs && node tests/test-validation-lab.mjs"
+    "test": "python3 -m unittest discover -s tests -v && node tests/test-kit-packaging.mjs && node tests/test-rule-fixtures.mjs && node tests/test-validation-lab.mjs",
+    "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {
     "clsx": "2.1.1",
@@ -19,6 +20,8 @@
     "tailwind-merge": "3.4.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.1.17",
     "@types/node": "22.19.17",
     "@types/react": "19.2.7",

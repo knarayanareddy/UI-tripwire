@@ -103,7 +103,12 @@ export function Method() {
 
       <div className="mt-16">
         <h3 className="display text-3xl">saaf-tripwire → UI Tripwire</h3>
-        <div className="scroll-thin mt-4 overflow-x-auto">
+        <div
+          className="scroll-thin mt-4 overflow-x-auto"
+          role="region"
+          aria-label="How each part of the SAAF method maps to UI review"
+          tabIndex={0}
+        >
           <table className="w-full min-w-[640px] border-collapse border-t-[3px] border-ink text-left text-[15px]">
             <caption className="sr-only">How each part of the SAAF method maps to UI review</caption>
             <thead>

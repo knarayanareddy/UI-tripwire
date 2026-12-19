@@ -126,6 +126,7 @@ export function Kit() {
           </div>
           <pre
             tabIndex={0}
+            role="region"
             aria-label={`Contents of ${sel}`}
             className="scroll-thin m-0 h-[520px] overflow-auto bg-ink p-4 text-[12.5px] leading-relaxed text-paper lg:h-[580px]"
           >

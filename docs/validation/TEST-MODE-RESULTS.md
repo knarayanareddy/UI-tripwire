@@ -13,7 +13,7 @@ The refinement pathway was imported from Drive `refining-ui-ux-review-roadmap.zi
 - `npm run build` — passed; single-file artifact 789.63 kB (254.17 kB gzip) at this run.
 - Playwright against local production preview, Chromium 158.0.8127.0: selected a synthetic text artifact, calculated a SHA-256 digest in-browser without uploading it, attached evidence metadata, verified `done` is blocked without passing evidence, verified reason-gated out-of-scope status, reloaded and confirmed both dispositions and the evidence digest persisted. No page errors.
 - axe-core WCAG 2.2 AA tags scoped to `#validation-lab`: zero automated violations at 320/390/1440 CSS px with V0 and an evidence form open. There was one incomplete/manual-check item at 320/390px. This is a component-scoped automated check, not a full-page accessibility audit or conformance claim.
-- The Validation Lab section measured 280/280px, 350/350px and 1040/1040px scroll/client width at viewports 320/390/1440px respectively. The previously documented full-handbook overflow findings remain out of scope for this setup and have not been fixed by it.
+- The Validation Lab section measured 280/280px, 350/350px and 1040/1040px scroll/client width at viewports 320/390/1440px respectively. The full-handbook overflow findings were fixed on 2026-12-19; see `SITE-A11Y.md`.
 
 ## What this does not establish
 

@@ -86,9 +86,11 @@ function TryWire() {
 
         <div className="flex min-w-0 flex-col">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b-[3px] border-ink p-4" aria-live="polite" aria-atomic="true">
-            <div className="display text-[5.5rem] leading-[0.8]" aria-label={`Score ${score} out of 100`}>
+            <div className="display text-[5.5rem] leading-[0.8]">
+              <span className="sr-only">Score </span>
               {score}
-              <span className="text-2xl text-muted">/100</span>
+              <span className="text-2xl text-muted" aria-hidden="true">/100</span>
+              <span className="sr-only"> out of 100</span>
             </div>
             <div>
               <span className={cn("display inline-block px-2.5 py-1 text-3xl leading-none", verdictStyle[verdict])}>{verdict}</span>

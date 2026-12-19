@@ -81,11 +81,14 @@ tests/                         scanner regression tests
 ```bash
 npm run build
 npm test
+npm run test:e2e
 python3 repo-kit/scripts/ui_tripwire.py rules
 python3 repo-kit/scripts/ui_tripwire.py scan . --fail-on P1
 ```
 
-CI runs `npm test`, `npm run typecheck` and `npm run build` on every push and pull request (`.github/workflows/ci.yml`). A green local run is not a browser or assistive-technology audit.
+`npm run test:e2e` builds the handbook, serves it on a local preview and runs the Playwright smoke and accessibility checks. Run `npx playwright install chromium` once first. Results and limits are in [`docs/validation/SITE-A11Y.md`](docs/validation/SITE-A11Y.md).
+
+CI runs `npm test`, `npm run typecheck` and `npm run build` on every push and pull request (`.github/workflows/ci.yml`). A green local run, including the browser smoke and axe checks, is not a WCAG conformance audit or an assistive-technology audit.
 
 The self-scan may report low-severity matches in intentionally instructional examples. The root `.uitripwireignore` documents those paths; do not use it as a blanket exception list when auditing another repository.
 
