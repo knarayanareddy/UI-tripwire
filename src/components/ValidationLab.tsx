@@ -2,185 +2,36 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { VALIDATION_PHASES, VALIDATION_SUBSTEPS } from "../data/refinement-pathway";
 import CLAIMS_MD from "../../docs/validation/CLAIMS.md?raw";
 import PREREG_MD from "../../docs/validation/PREREGISTRATION.md?raw";
+import {
+  blank,
+  buildExport,
+  clearLedger,
+  counts,
+  deriveStatus,
+  DISPOSITION_LABEL,
+  DISPOSITIONS,
+  emptyLedger,
+  exclusionIssues,
+  EXCLUSIONS,
+  LABEL,
+  MIN_REVIEWERS,
+  parseLedger,
+  readLedger,
+  RESULTS,
+  saveLedger,
+  type Disposition,
+  type EvidenceRecord,
+  type EvidenceResult,
+  type Ledger,
+  type ProgressRecord,
+} from "../lib/labLedger";
 
-// The lab implements the legacy V0–V10 refinement pathway only. It is not P-progress.
-const PATHWAY_ID = "V0-V10";
-const PATHWAY_VERSION = "1";
-const APP_VERSION = "1.0.0";
-const SCHEMA_VERSION = 2;
-const LEGACY_KEY = "ui-tripwire-validation-lab-v1";
-const KEY = `ui-tripwire-validation-lab:v${SCHEMA_VERSION}:${PATHWAY_ID}@${PATHWAY_VERSION}`;
-const MIN_REVIEWERS = 2;
-
-type EvidenceResult = "pass" | "fail" | "inconclusive" | "not_tested";
-type Disposition = "not_started" | "in_progress" | "blocked" | "not_applicable" | "out_of_scope";
-type EffectiveStatus = Disposition | "done" | "failed" | "inconclusive" | "not_tested" | "stale";
-type EvidenceRecord = {
-  id: string;
-  result: EvidenceResult;
-  reviewer: string;
-  independent: boolean;
-  title: string;
-  fileName: string;
-  sha256: string;
-  reference: string;
-  limitation: string;
-  targetCommit: string;
-  toolVersion: string;
-  environment: string;
-  createdAt: string;
-};
-type ProgressRecord = {
-  status: Disposition;
-  reason: string;
-  approver: string;
-  approvedAt: string;
-  revisitTrigger: string;
-  evidence: EvidenceRecord[];
-};
-type Ledger = {
-  schemaVersion: 2;
-  pathwayId: string;
-  pathwayVersion: string;
-  currentTargetCommit: string;
-  entries: Record<string, ProgressRecord>;
-};
-type Counts = Record<EffectiveStatus, number>;
-
-const DISPOSITIONS: Disposition[] = ["not_started", "in_progress", "blocked", "not_applicable", "out_of_scope"];
-const EXCLUSIONS: Disposition[] = ["blocked", "not_applicable", "out_of_scope"];
-const RESULTS: EvidenceResult[] = ["pass", "fail", "inconclusive", "not_tested"];
-const LABEL: Record<EffectiveStatus, string> = {
-  not_started: "Not started",
-  in_progress: "In progress",
-  blocked: "Blocked",
-  done: "Done · evidence quorum met",
-  failed: "Failed · latest evidence",
-  inconclusive: "Inconclusive · latest evidence",
-  not_tested: "Not tested · latest evidence",
-  stale: "Stale · target commit changed",
-  not_applicable: "Not applicable",
-  out_of_scope: "Out of scope",
-};
-const DISPOSITION_LABEL: Record<Disposition, string> = {
-  not_started: LABEL.not_started,
-  in_progress: LABEL.in_progress,
-  blocked: LABEL.blocked,
-  not_applicable: LABEL.not_applicable,
-  out_of_scope: LABEL.out_of_scope,
-};
-const blank: ProgressRecord = { status: "not_started", reason: "", approver: "", approvedAt: "", revisitTrigger: "", evidence: [] };
-function emptyLedger(): Ledger {
-  return { schemaVersion: SCHEMA_VERSION, pathwayId: PATHWAY_ID, pathwayVersion: PATHWAY_VERSION, currentTargetCommit: "", entries: {} };
-}
-
-const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-const isString = (v: unknown): v is string => typeof v === "string";
-const isValidDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
-
-function parseEvidence(raw: unknown): EvidenceRecord | null {
-  if (!isObject(raw)) return null;
-  const { id, result, reviewer, independent, title, fileName, sha256, reference, limitation, targetCommit, toolVersion, environment, createdAt } = raw;
-  if (!isString(id) || !id) return null;
-  if (!isString(result) || !RESULTS.includes(result as EvidenceResult)) return null;
-  if (
-    !isString(reviewer) || !isString(title) || !isString(fileName) || !isString(sha256) ||
-    !isString(reference) || !isString(limitation) || !isString(targetCommit) ||
-    !isString(toolVersion) || !isString(environment) || !isString(createdAt)
-  ) return null;
-  if (typeof independent !== "boolean") return null;
-  return {
-    id,
-    result: result as EvidenceResult,
-    reviewer,
-    independent,
-    title,
-    fileName,
-    sha256,
-    reference,
-    limitation,
-    targetCommit,
-    toolVersion,
-    environment,
-    createdAt,
-  };
-}
-
-function parseProgress(raw: unknown): ProgressRecord | null {
-  if (!isObject(raw)) return null;
-  if (!isString(raw.status) || !DISPOSITIONS.includes(raw.status as Disposition)) return null;
-  const { reason, approver, approvedAt, revisitTrigger } = raw;
-  if (!isString(reason) || !isString(approver) || !isString(approvedAt) || !isString(revisitTrigger)) return null;
-  if (!Array.isArray(raw.evidence)) return null;
-  const evidence: EvidenceRecord[] = [];
-  for (const item of raw.evidence) {
-    const parsed = parseEvidence(item);
-    if (!parsed) return null;
-    evidence.push(parsed);
-  }
-  return {
-    status: raw.status as Disposition,
-    reason,
-    approver,
-    approvedAt,
-    revisitTrigger,
-    evidence,
-  };
-}
-
-/** Validate untrusted JSON (storage or import). Return null when the shape is wrong. */
-function parseLedger(raw: unknown): Ledger | null {
-  if (!isObject(raw)) return null;
-  if (raw.schemaVersion !== SCHEMA_VERSION) return null;
-  if (raw.pathwayId !== PATHWAY_ID || raw.pathwayVersion !== PATHWAY_VERSION) return null;
-  if (!isString(raw.currentTargetCommit)) return null;
-  if (!isObject(raw.entries)) return null;
-  const entries: Record<string, ProgressRecord> = {};
-  for (const [id, value] of Object.entries(raw.entries)) {
-    const parsed = parseProgress(value);
-    if (!parsed) return null;
-    entries[id] = parsed;
-  }
-  return {
-    schemaVersion: SCHEMA_VERSION,
-    pathwayId: PATHWAY_ID,
-    pathwayVersion: PATHWAY_VERSION,
-    currentTargetCommit: raw.currentTargetCommit,
-    entries,
-  };
-}
-
-function readLedger(): { ledger: Ledger; invalid: boolean; legacy: boolean } {
-  let invalid = false;
-  let legacy = false;
-  try {
-    legacy = localStorage.getItem(LEGACY_KEY) !== null;
-  } catch {
-    legacy = false;
-  }
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return { ledger: emptyLedger(), invalid, legacy };
-    const parsed = parseLedger(JSON.parse(raw));
-    if (!parsed) invalid = true;
-    return { ledger: parsed ?? emptyLedger(), invalid, legacy };
-  } catch {
-    return { ledger: emptyLedger(), invalid: true, legacy };
-  }
-}
-function saveLedger(ledger: Ledger) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(ledger));
-    return true;
-  } catch {
-    return false;
-  }
-}
 function digest(buffer: ArrayBuffer) {
   return crypto.subtle.digest("SHA-256", buffer).then((hash) =>
     [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join(""),
   );
 }
+
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   const a = document.createElement("a");
@@ -188,57 +39,6 @@ function download(name: string, text: string) {
   a.download = name;
   a.click();
   URL.revokeObjectURL(url);
-}
-
-function exclusionIssues(entry: ProgressRecord): string[] {
-  const issues: string[] = [];
-  if (entry.reason.trim().length < 10) issues.push("reason of at least 10 characters");
-  if (entry.approver.trim().length < 2) issues.push("approver");
-  if (!isValidDate(entry.approvedAt)) issues.push("date (YYYY-MM-DD)");
-  if (entry.revisitTrigger.trim().length < 3) issues.push("revisit trigger");
-  return issues;
-}
-
-/** Done is derived, never stored: latest evidence must be a pass, have complete
- *  context (commit, tool version, environment) and at least two distinct reviewers. */
-function deriveStatus(entry: ProgressRecord, ledger: Ledger): EffectiveStatus {
-  if (EXCLUSIONS.includes(entry.status)) return entry.status;
-  const latest = entry.evidence[0];
-  if (!latest) return entry.status === "in_progress" ? "in_progress" : "not_started";
-  if (latest.result === "fail") return "failed";
-  if (latest.result === "inconclusive") return "inconclusive";
-  if (latest.result === "not_tested") return "not_tested";
-  if (!latest.targetCommit || !latest.toolVersion || !latest.environment) return "in_progress";
-  if (ledger.currentTargetCommit && latest.targetCommit !== ledger.currentTargetCommit) return "stale";
-  const passing = entry.evidence.filter(
-    (ev) =>
-      ev.result === "pass" &&
-      ev.sha256 &&
-      ev.targetCommit === latest.targetCommit &&
-      ev.toolVersion === latest.toolVersion &&
-      ev.environment === latest.environment,
-  );
-  const reviewers = new Set(passing.map((ev) => ev.reviewer.trim().toLowerCase()).filter(Boolean));
-  return reviewers.size >= MIN_REVIEWERS ? "done" : "in_progress";
-}
-
-function counts(ids: string[], ledger: Ledger): Counts {
-  const c: Counts = {
-    not_started: 0,
-    in_progress: 0,
-    blocked: 0,
-    done: 0,
-    failed: 0,
-    inconclusive: 0,
-    not_tested: 0,
-    stale: 0,
-    not_applicable: 0,
-    out_of_scope: 0,
-  };
-  for (const id of ids) {
-    c[deriveStatus(ledger.entries[id] ?? blank, ledger)] += 1;
-  }
-  return c;
 }
 
 export function ValidationLab() {
@@ -250,7 +50,7 @@ export function ValidationLab() {
   const importInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const { ledger: stored, invalid, legacy } = readLedger();
+    const { ledger: stored, invalid, legacy } = readLedger(window.localStorage);
     setLedger(stored);
     setLoaded(true);
     if (invalid) setMessage("Saved lab data was malformed and was not loaded. Import a valid export or start again.");
@@ -261,7 +61,7 @@ export function ValidationLab() {
 
   function persist(next: Ledger, saved = "Saved in this browser only.") {
     setLedger(next);
-    if (loaded) setMessage(saveLedger(next) ? saved : "Browser storage is full. Export your ledger and remove large data.");
+    if (loaded) setMessage(saveLedger(next, window.localStorage) ? saved : "Browser storage is full. Export your ledger and remove large data.");
   }
 
   function updateEntry(id: string, patch: Partial<ProgressRecord>, saved?: string) {
@@ -353,28 +153,16 @@ export function ValidationLab() {
 
   function clearAll() {
     if (!window.confirm("Clear this browser’s validation-lab data? Export first if you need a copy.")) return;
-    localStorage.removeItem(KEY);
+    if (!clearLedger(window.localStorage)) {
+      setMessage("Could not access browser storage to clear data.");
+      return;
+    }
     setLedger(emptyLedger());
     setPendingStatus({});
     setMessage("This browser’s local trial data was cleared. Legacy v1 data, if present, was not touched.");
   }
 
-  const exportPayload = () =>
-    JSON.stringify(
-      {
-        exportedAt: new Date().toISOString(),
-        mode: "local prototype; unverified identities",
-        claimStatus: "draft",
-        appVersion: APP_VERSION,
-        schemaVersion: SCHEMA_VERSION,
-        pathwayId: PATHWAY_ID,
-        pathwayVersion: PATHWAY_VERSION,
-        currentTargetCommit: ledger.currentTargetCommit,
-        entries: ledger.entries,
-      },
-      null,
-      2,
-    );
+  const exportPayload = () => JSON.stringify(buildExport(ledger), null, 2);
 
   async function importLedger(file: File) {
     try {

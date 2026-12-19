@@ -20,7 +20,7 @@ The same person must not hold two independent roles in the same study (for examp
 - **Rule ids and severities:** rule ids are stable. Severity changes need a reason that cites the severity guide.
 - **Protocol changes:** the protocol owner and independent methods reviewer approve and date them. Changes after freeze are recorded as deviations.
 - **License:** MIT (see `LICENSE`). The owner may change this before external adoption.
-- **Security reports:** do not open a public issue with exploit details. Contact the maintainer through the repository profile until a `SECURITY.md` exists.
+- **Security reports:** do not open a public issue with exploit details. Use the private reporting path in `SECURITY.md`.
 
 ## Honest limits
 

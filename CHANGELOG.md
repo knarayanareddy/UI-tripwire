@@ -6,12 +6,17 @@
 
 - Distinctiveness measure proposal (`docs/validation/DISTINCTIVENESS.md`): a blinded real-pick test, labelled proposed with no pilot data.
 - Positive and negative fixture for each of the 50 static rules under `tests/fixtures/rules/`, checked by the Python scanner and the browser engine.
+- Scanner security tests (`tests/test_scanner_security.py`): symlinks and loops, named pipes, non-regular targets, size-limit boundary, unreadable and non-UTF-8 ignore files, unreadable source files, hostile names and content, regex slowdown guard.
+- `SECURITY.md` private reporting policy and `docs/validation/SECURITY-REVIEW-BRIEF.md` for an independent reviewer (not yet performed).
+- Validation Lab logic tests (`tests/test-validation-lab.mjs`) for parsing, status derivation, stale commits, exclusions, storage keys, legacy v1 notice, export and round-trip import.
 
 ### Changed
 
 - Rule catalogue schema v3: `basis` is now `accessibility-standard`, `published-guidance`, `tool-heuristic` or `author-judgment`. Every rule has a `basis_note` that states the limit of its claim.
 - Sameness judgment rules and `UT-TYP5` are labelled `author-judgment`, not tool heuristics. `UT-ST2` and `UT-ST3` are labelled `published-guidance`.
 - The Rule catalogue UI shows the basis, filters by basis and marks tool heuristics as "heuristic only".
+- The scanner skips symlinked directories and non-regular files with a warning, fails closed on an unreadable ignore file, and escapes control characters in terminal output.
+- Validation Lab ledger logic moved to `src/lib/labLedger.ts`. Exclusion dates must be real calendar dates, so `2026-02-30` is rejected. Import rejects prototype-polluting entry keys.
 
 ## 1.0.0 — 2026-12-19
 

@@ -11,8 +11,8 @@ Offline. Standard library only. No LLM calls. Reads rules/ui-tripwire-rules.json
 
 Exit codes: 0 clean at the threshold, 1 findings at or above --fail-on, 2 guard error (fails closed).
 
-Coverage gaps (skipped files, hit caps, undecodable bytes) are printed as warnings on stderr and
-listed under `warnings` in JSON output. Output carries scanner/rules versions, a rules sha256 and
+Coverage gaps (skipped files, hit caps, undecodable bytes, symlinks and non-regular files) are printed as warnings on stderr and
+listed under `warnings` in JSON output. Terminal text output escapes control characters from scanned paths and content. Output carries scanner/rules versions, a rules sha256 and
 the target git commit. Finding fingerprints include an occurrence index per file.
 
 This scanner only sees code. Hierarchy, spacing, contrast, sameness and flow problems need a rendered
@@ -26,6 +26,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -104,7 +105,11 @@ def load_ignores(root: Path) -> list[str]:
     path = root / IGNORE_FILE
     if not path.is_file():
         return []
-    return [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")]
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise GuardError(f"cannot read ignore file {path.name}: {exc}") from exc
+    return [ln.strip() for ln in lines if ln.strip() and not ln.startswith("#")]
 
 
 def walk(root: Path, ignores: list[str], warnings: list[str]):
@@ -113,7 +118,16 @@ def walk(root: Path, ignores: list[str], warnings: list[str]):
         return
     unlisted = 0
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        kept: list[str] = []
+        for name in dirnames:
+            if name in SKIP_DIRS:
+                continue
+            candidate = Path(dirpath) / name
+            if candidate.is_symlink():
+                warnings.append(f"skipped symlink directory: {candidate.relative_to(root).as_posix()}")
+                continue
+            kept.append(name)
+        dirnames[:] = kept
         for name in filenames:
             p = Path(dirpath) / name
             rel = p.relative_to(root).as_posix()
@@ -121,6 +135,9 @@ def walk(root: Path, ignores: list[str], warnings: list[str]):
                 continue
             if p.is_symlink():
                 warnings.append(f"skipped symlink: {rel}")
+                continue
+            if not p.is_file():
+                warnings.append(f"skipped non-regular file: {rel}")
                 continue
             if any(fnmatch.fnmatch(rel, g) for g in ignores):
                 continue
@@ -185,7 +202,11 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
     for path in walk(root, ignores, warnings):
         rel = path.relative_to(base).as_posix()
         try:
-            size = path.stat().st_size
+            info = path.stat()
+            if not stat.S_ISREG(info.st_mode):
+                warnings.append(f"skipped non-regular file: {rel}")
+                continue
+            size = info.st_size
             if size > MAX_BYTES:
                 warnings.append(f"skipped (too large: {size} bytes > {MAX_BYTES}): {rel}")
                 continue
@@ -268,14 +289,26 @@ def score_and_verdict(findings: list[dict]) -> tuple[int, str]:
     return score, "CLEAN (static scan only)"
 
 
+def safe_for_terminal(text: str) -> str:
+    """Escape control characters so scanned paths and content cannot drive the terminal."""
+    out: list[str] = []
+    for ch in text:
+        code = ord(ch)
+        if (code < 32 and ch != "\t") or code == 127:
+            out.append(f"\\x{code:02x}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 def render_text(findings: list[dict], files: int, header: str = "") -> str:
     out = []
     if header:
         out.append(header)
     for f in findings:
-        out.append(f"{f['path']}:{f['line']} [{f['severity']}] {f['rule']} {f['name']}")
-        out.append(f"    evidence: {f['evidence']}")
-        out.append(f"    fix: {f['fix']}")
+        out.append(f"{safe_for_terminal(f['path'])}:{f['line']} [{f['severity']}] {f['rule']} {safe_for_terminal(f['name'])}")
+        out.append(f"    evidence: {safe_for_terminal(f['evidence'])}")
+        out.append(f"    fix: {safe_for_terminal(f['fix'])}")
     counts = {k: sum(1 for f in findings if f["severity"] == k) for k in SEV_RANK}
     score, verdict = score_and_verdict(findings)
     out.append("")
@@ -312,6 +345,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
     root = Path(args.path).resolve()
     if not root.exists():
         raise GuardError(f"path does not exist: {root}")
+    if not root.is_dir() and not root.is_file():
+        raise GuardError(f"path is not a directory or regular file: {root}")
     rules = load_rules(Path(args.rules) if args.rules else default_rules_path())
     only = {s.strip() for s in args.only.split(",")} if args.only else set()
     skip = {s.strip() for s in args.skip.split(",")} if args.skip else set()
@@ -325,7 +360,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
     commit = target_commit(root)
     findings, files, warnings = scan(root, rules, only, skip, use_ignore=not args.no_ignore)
     for warning in warnings:
-        print(f"ui-tripwire warning: {warning}", file=sys.stderr)
+        print(f"ui-tripwire warning: {safe_for_terminal(warning)}", file=sys.stderr)
 
     if args.write_baseline:
         Path(args.write_baseline).write_text(json.dumps(
@@ -399,7 +434,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return args.func(args)
     except GuardError as exc:
-        print(f"ui-tripwire guard error: {exc}", file=sys.stderr)
+        print(f"ui-tripwire guard error: {safe_for_terminal(str(exc))}", file=sys.stderr)
         return 2
 
 
