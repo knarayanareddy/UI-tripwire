@@ -1,8 +1,10 @@
 import raw from "../../repo-kit/rules/ui-tripwire-rules.json";
-import type { Rule, Severity } from "./types";
+import type { BasisDefinition, Rule, RuleBasis, Severity } from "./types";
 
 export const rules = raw.rules as unknown as Rule[];
 export const severityNotes = raw.severities as Record<Severity, string>;
+export const basisDefinitions = raw.basis_definitions as Record<RuleBasis, BasisDefinition>;
+export const basisOrder: RuleBasis[] = ["accessibility-standard", "published-guidance", "tool-heuristic", "author-judgment"];
 
 export const categories = Array.from(new Set(rules.map((r) => r.category)));
 

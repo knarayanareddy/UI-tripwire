@@ -1,6 +1,6 @@
 # UI Tripwire validity claim — draft for pilot
 
-**State:** DRAFT, not preregistered. **Version:** 0.1.0-draft. **Date:** 2026-12-14 UTC.
+**State:** DRAFT, not preregistered. **Version:** 0.1.0-draft. **Date:** 2026-12-14 UTC, updated 2026-12-19 UTC.
 
 ## Intended-use claim
 
@@ -13,6 +13,10 @@ For the explicitly sampled web builds, browsers, routes, states and viewports in
 | T1 — instrument performance | Static rules and rendered checks nominate candidates with measurable per-rule precision, seeded-defect recall and repeatability on a held-out corpus. | Frozen positive/negative fixtures, seeded defects, blinded adjudication, repeated browser runs and per-rule counts/intervals. |
 | T2 — reviewer reproducibility | Independent reviewers applying the same versioned contracts reach sufficiently similar dispositions and severity ratings on the same sampled material. | Blinded independent ratings, agreement and prevalence statistics, adjudication records and reviewer conflict disclosures. |
 | T3 — user outcomes | Acting on findings improves a pre-specified user outcome without unacceptable regressions. | Pre-registered comparative study, consented users, task measures, assistive-technology coverage where relevant, and analysis appropriate to the design. |
+
+## Distinctiveness measure (proposed)
+
+The phrase "sea of sameness" has no validated measure yet. `docs/validation/DISTINCTIVENESS.md` proposes one: a blinded real-pick test in which judges see the target build, four category competitors and a generic default build, with logos and names hidden. Correct-pick rate against chance (1/6) would be the primary result. The protocol, sample sizes and candidate threshold are unapproved project conventions with no pilot data. Static sameness rules and the Verdict axes are prompts and reviewer opinions, not this measure. No distinctiveness claim may be made until a preregistered run is reported.
 
 ## Explicit non-claims
 

@@ -187,16 +187,16 @@ export const PHASES_A: Phase[] = [
     id: "V2",
     title: "Give every rule an explicit contract",
     goal: "For each rule: what evidence, what passes, what fails, when it does not apply, how many reviewers, and what it may gate.",
-    gate: "All 75 rules validate against rule schema v2, and judgment and rendered rules have been applied by someone who did not write them.",
+    gate: "All 75 rules validate against rule schema v3, and judgment and rendered rules have been applied by someone who did not write them.",
     steps: [
       step(
         "V2.1",
-        "Rule schema v2",
+        "Rule schema v3",
         "The catalogue today has a how-to-check for each of the 25 non-static rules, but not what a pass looks like.",
         [2],
         [
           [
-            "Add fields: basis (normative, heuristic, convention, taste), wcag_sc[], applies_when, not_applicable_when, evidence_required[], pass_criteria, fail_criteria, inconclusive_criteria, min_reviewers, calibration_examples, severity_rationale, ci_gate.",
+            "Add fields: basis (accessibility-standard, published-guidance, tool-heuristic, author-judgment), basis_note, wcag_sc[], applies_when, not_applicable_when, evidence_required[], pass_criteria, fail_criteria, inconclusive_criteria, min_reviewers, calibration_examples, severity_rationale, ci_gate.",
             "rule.schema.json plus the migrated catalogue.",
             "All 75 rules validate.",
           ],
@@ -206,9 +206,9 @@ export const PHASES_A: Phase[] = [
             "Deleting a field from one rule fails CI.",
           ],
           [
-            "Replace tool-name references (‘Impeccable’, ‘taste-skill’) with a normative or empirical basis. Keep tool names as ‘origin’, not as justification.",
+            "Keep tool names as provenance only. Every rule states its basis and basis_note; tool-heuristic rules say they are prompts, not evidence.",
             "Catalogue diff.",
-            "No rule justifies itself only by naming another tool.",
+            "No rule claims validity by naming another tool.",
           ],
         ],
       ),

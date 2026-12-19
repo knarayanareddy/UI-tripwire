@@ -16,6 +16,10 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  optimizeDeps: {
+    // Test fixtures contain small HTML files; only the app entry should be pre-bundled.
+    entries: ["index.html"],
+  },
   server: {
     host: "0.0.0.0",
     allowedHosts: [".e2b.app"],

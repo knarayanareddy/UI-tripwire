@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Distinctiveness measure proposal (`docs/validation/DISTINCTIVENESS.md`): a blinded real-pick test, labelled proposed with no pilot data.
+- Positive and negative fixture for each of the 50 static rules under `tests/fixtures/rules/`, checked by the Python scanner and the browser engine.
+
+### Changed
+
+- Rule catalogue schema v3: `basis` is now `accessibility-standard`, `published-guidance`, `tool-heuristic` or `author-judgment`. Every rule has a `basis_note` that states the limit of its claim.
+- Sameness judgment rules and `UT-TYP5` are labelled `author-judgment`, not tool heuristics. `UT-ST2` and `UT-ST3` are labelled `published-guidance`.
+- The Rule catalogue UI shows the basis, filters by basis and marks tool heuristics as "heuristic only".
+
 ## 1.0.0 — 2026-12-19
 
 First versioned snapshot.

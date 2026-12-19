@@ -1,5 +1,5 @@
 import { phases } from "./roadmap";
-import { rules, sevName } from "./rules";
+import { basisDefinitions, basisOrder, rules, sevName } from "./rules";
 import { tools } from "./toolchain";
 
 const rawFiles = import.meta.glob("../../repo-kit/**/*", {
@@ -50,23 +50,55 @@ function phasePromptsMd(): string {
 }
 
 function rulesMd(): string {
+  const staticRules = rules.filter((r) => r.detect === "static").length;
+  const renderedRules = rules.filter((r) => r.detect === "rendered").length;
+  const judgmentRules = rules.filter((r) => r.detect === "judgment").length;
   const out = [
     "# Rule catalogue",
     "",
-    "Generated from `rules/ui-tripwire-rules.json`. `static` = scanner regex; `rendered` = needs a browser; `judgment` = needs eyes.",
+    "Generated from `rules/ui-tripwire-rules.json`. The file has " + `${rules.length} rules: ${staticRules} static candidates, ${renderedRules} rendered checks, and ${judgmentRules} judgment checks. Each entry has a stable ID, severity, detection mode, category, basis, basis note, rationale, suggested fix, and optional notes and references.`,
     "",
-    "| Id | Sev | Detect | Category | Rule |",
-    "| --- | --- | --- | --- | --- |",
-    ...rules.map((r) => `| ${r.id} | ${r.severity} ${sevName[r.severity]} | ${r.detect} | ${r.category} | ${r.name} |`),
+    "Schema v3 has four basis values: `accessibility-standard`, `published-guidance`, `tool-heuristic` and `author-judgment`. `basis_note` states the limit of each rule's claim. Schema v2 fields remain: `applies_when`, `min_reviewers` (2) and the shared outcome vocabulary (`pass`, `fail`, `inconclusive`, `not_tested`).",
+    "",
+    "Rule IDs are stable historical identifiers. The `UT-A11` prefix does not mean every such rule checks an accessibility criterion: `UT-A11-8` is responsive, and `UT-A11-11`, `UT-A11-12` and `UT-A11-13` are motion or state prompts. The `category` field is authoritative.",
+    "",
+    "## Detection modes",
+    "",
+    "- **Static:** the Python CLI compiles the rule pattern and scans supported source and style files. A match is a candidate only; inspect code and rendered behavior. Regex cannot understand a framework's full semantics, computed styles, or dynamic content.",
+    "- **Rendered:** browser-dependent checks. The catalogue describes the check; the Python CLI does not run it. Use the roadmap's browser tests, axe, measurements, and manual validation.",
+    "- **Judgment:** needs reasoned review (often screenshots, product context and task observation). Do not auto-fail a build on an opinion.",
+    "",
+    "The interactive handbook's paste-in scanner is a convenience for source snippets. It does not implement the CLI's repository walking, ignores, baseline, SARIF output, or all project-scoped semantics. Use the Python CLI for repo-wide scans.",
+    "",
+    "## Rule basis",
+    "",
+    ...basisOrder.map((b) => `- **${basisDefinitions[b].label} (\`${b}\`):** ${basisDefinitions[b].claim}`),
+    "",
+    "## Full catalogue",
+    "",
+    "| ID | Default severity | Mode | Category | Basis | Rule |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...rules.map((r) => `| \`${r.id}\` | ${r.severity} | ${r.detect} | ${r.category} | ${basisDefinitions[r.basis].label} | ${r.name} |`),
+    "",
+    "## Rule details",
     "",
   ];
   for (const r of rules) {
-    out.push(`### ${r.id} ${r.name}`, "", `- **Severity:** ${r.severity} ${sevName[r.severity]} | **Detect:** ${r.detect} | **Category:** ${r.category}`);
+    out.push(`### \`${r.id}\` ${r.name}`, "", `- **Severity:** ${r.severity} ${sevName[r.severity]} | **Detect:** ${r.detect} | **Category:** ${r.category}`);
+    out.push(`- **Basis:** ${basisDefinitions[r.basis].label} (\`${r.basis}\`) — ${r.basis_note}`);
     out.push(`- **Why:** ${r.why}`, `- **Fix:** ${r.fix}`);
     if (r.how) out.push(`- **How to check:** ${r.how}`);
     if (r.refs?.length) out.push(`- **Seen in:** ${r.refs.join(", ")}`);
     out.push("");
   }
+  out.push(
+    "## Severity is a default, not a verdict",
+    "",
+    "P0 means a primary job is blocked; P1 a major core-flow, accessibility or viewport issue; P2 a meaningful clarity, trust or identity concern; P3 polish. Reassess impact and confidence for the actual product. A heuristic hit is not confirmed until the code and the rendered behavior are checked.",
+    "",
+    "The catalogue IDs are stable references for reports, not objective scores. See [`METHOD.md`](METHOD.md), [`ROADMAP.md`](ROADMAP.md), and the JSON for the full rationale and fix fields.",
+    "",
+  );
   return out.join("\n");
 }
 

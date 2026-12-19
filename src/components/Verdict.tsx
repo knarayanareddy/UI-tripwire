@@ -289,7 +289,8 @@ export function Verdict() {
                 </div>
               </div>
               <p className="col-span-2 text-[13px] text-muted">
-                Exploratory signal only: record the participant count and comparison protocol. A small sample or low recognition rate is not a finding by itself.
+                Exploratory signal only: record the participant count and comparison protocol. The axes are unvalidated ratings. The lookalike test is the
+                proposed distinctiveness measure; see docs/validation/DISTINCTIVENESS.md. A small sample or low recognition rate is not a finding by itself.
               </p>
             </div>
             <div>

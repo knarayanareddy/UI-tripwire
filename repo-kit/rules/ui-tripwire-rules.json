@@ -1,9 +1,27 @@
 {
-  "version": 2,
+  "version": 3,
   "name": "ui-tripwire-rules",
   "outcomes": ["pass", "fail", "inconclusive", "not_tested"],
   "min_reviewers": 2,
-  "notes": "Single catalogue for the Python CLI and handbook reference. detect=static rules carry a regex. detect=rendered rules need a browser (axe, Lighthouse, Playwright screenshots). detect=judgment rules need a human or an agent looking at pixels. Regexes are written to compile in both Python re and JavaScript RegExp. The in-browser snippet scanner is not feature-equivalent to the CLI: it does not implement repository walking, ignores, baselines, SARIF, or all project-scoped rules. Scope 'file' = per file, 'project' = across the whole scan. Rules with 'unless' are absence rules: they fire when 'pattern' matches and 'unless' does not match nearby. For scope 'file' rules the check is per match, or per file when 'unless_scope' is 'file'. For scope 'project' rules it is per project. Rule ids are stable historical identifiers: the UT-A11 prefix does not mean every such rule is an accessibility criterion check (for example UT-A11-8 is responsive and UT-A11-11/12/13 are motion or state prompts). The category field is authoritative. Catalogue schema v2 adds per-rule basis (wcag, industry-guidance or tool-heuristic), applies_when, min_reviewers, and a shared outcome vocabulary (pass, fail, inconclusive, not_tested).",
+  "notes": "Single catalogue for the Python CLI and handbook reference. detect=static rules carry a regex. detect=rendered rules need a browser (axe, Lighthouse, Playwright screenshots). detect=judgment rules need a human or an agent looking at pixels. Regexes are written to compile in both Python re and JavaScript RegExp. The in-browser snippet scanner is not feature-equivalent to the CLI: it does not implement repository walking, ignores, baselines, SARIF, or all project-scoped rules. Scope 'file' = per file, 'project' = across the whole scan. Rules with 'unless' are absence rules: they fire when 'pattern' matches and 'unless' does not match nearby. For scope 'file' rules the check is per match, or per file when 'unless_scope' is 'file'. For scope 'project' rules it is per project. Rule ids are stable historical identifiers: the UT-A11 prefix does not mean every such rule is an accessibility criterion check (for example UT-A11-8 is responsive and UT-A11-11/12/13 are motion or state prompts). The category field is authoritative. Catalogue schema v3: basis is one of accessibility-standard, published-guidance, tool-heuristic or author-judgment. basis_note states the limit of each rule's claim. The catalogue keeps applies_when, min_reviewers and the shared outcome vocabulary (pass, fail, inconclusive, not_tested). A rule's refs list its origin tools and standards; a tool name is provenance, not evidence that the rule is valid.",
+  "basis_definitions": {
+    "accessibility-standard": {
+      "label": "Accessibility standard",
+      "claim": "Names a WCAG 2.2 success criterion. A hit is still a candidate; confirm the failure in context and check the criterion's exceptions."
+    },
+    "published-guidance": {
+      "label": "Published guidance",
+      "claim": "Rests on published web guidance or platform heuristics. It is not a WCAG failure by itself."
+    },
+    "tool-heuristic": {
+      "label": "Tool heuristic",
+      "claim": "Borrowed from another tool's checklist. A hit is a review prompt, not evidence of a defect."
+    },
+    "author-judgment": {
+      "label": "Author judgement",
+      "claim": "This project's own heuristic or convention. It is not externally validated and it is not a measurement."
+    }
+  },
   "severities": {
     "P0": "Blocking: a user cannot complete the primary task, or cannot use the UI at all (keyboard trap, dead-end, unreadable).",
     "P1": "Major: fails a WCAG 2.2 AA criterion or breaks a core state, flow or viewport.",
@@ -14,7 +32,7 @@
     {
       "id": "UT-COL1", "name": "AI-purple default primary", "category": "color", "severity": "P2", "detect": "static", "kinds": "web",
       "pattern": "\\b(?:bg|text|border|ring|from|via|to|fill|stroke|outline|accent)-(?:indigo|violet|purple)-(?:400|500|600|700)\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable, taste-skill, unslop-ui). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Indigo/violet is the Tailwind default the model has seen most. It reads as 'nobody chose this'.",
       "fix": "Pick a brand hue tied to the product's world; define it once as a token (OKLCH) and delete the default.",
       "refs": ["Impeccable", "taste-skill", "unslop-ui"]
@@ -22,7 +40,7 @@
     {
       "id": "UT-COL2", "name": "Purple-to-blue gradient", "category": "color", "severity": "P2", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\bfrom-(?:indigo|violet|purple|fuchsia)-\\d{2,3}\\b[^\"'`\\n]*\\bto-(?:blue|cyan|sky|pink|purple|indigo|fuchsia|rose)-\\d{2,3}\\b|linear-gradient\\([^)]*#(?:6366f1|8b5cf6|a855f7|7c3aed|4f46e5|667eea|764ba2)",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable, ui-ux-ai-slop-fixer, anti-ai-detection). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "The single most recognisable AI-generated tell: a violet-to-blue gradient on hero or primary button.",
       "fix": "Use a solid brand colour. If a gradient is truly needed, one restrained, same-hue gradient with a stated reason.",
       "refs": ["Impeccable", "ui-ux-ai-slop-fixer", "anti-ai-detection"]
@@ -30,7 +48,7 @@
     {
       "id": "UT-COL3", "name": "Gradient-clipped heading text", "category": "color", "severity": "P2", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\bbg-clip-text\\b|background-clip:\\s*text|-webkit-background-clip:\\s*text",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable, ui-ux-ai-slop-fixer). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Gradient headline text is a second signature tell and often fails contrast.",
       "fix": "Solid text colour; emphasise with size, weight or a single typographic move.",
       "refs": ["Impeccable", "ui-ux-ai-slop-fixer"]
@@ -38,7 +56,7 @@
     {
       "id": "UT-COL4", "name": "Unprompted neon glow", "category": "color", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\bshadow-\\[0_0_\\d+px|\\bdrop-shadow-\\[0_0_|box-shadow:\\s*0\\s+0\\s+\\d{2,}px\\s+(?:rgba?\\(|#)",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (unslop-ui, taste-skill). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Coloured glow on dark UIs is added reflexively, not for a reason.",
       "fix": "Remove it, or give the glow a job (focus, live state) and a token.",
       "refs": ["unslop-ui", "taste-skill"]
@@ -46,7 +64,7 @@
     {
       "id": "UT-COL5", "name": "Low-contrast grey text utility", "category": "color", "severity": "P2", "detect": "static", "kinds": "web",
       "pattern": "\\btext-(?:gray|slate|zinc|neutral|stone)-(?:300|400)\\b",
-      "basis": "wcag", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Grey-300/400 text is only a contrast candidate; measure it against the real background for WCAG 1.4.3.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Grey-300/400 text on white is below the 4.5:1 body-text threshold (WCAG 1.4.3). Verify against the real background.",
       "fix": "Move to grey-600+ on light surfaces, or measure with axe and keep only decorative uses.",
       "refs": ["WCAG 1.4.3", "UI UX Pro Max"]
@@ -54,7 +72,7 @@
     {
       "id": "UT-COL6", "name": "Arbitrary hex in utility class (token bypass)", "category": "system", "severity": "P3", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "\\b(?:bg|text|border|fill|stroke|from|to|via|ring)-\\[#[0-9a-f]{3,8}\\]",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable extract, shadcn skill). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "One-off hex values mean the design has no colour system, only colour accidents.",
       "fix": "Promote to a named token; replace every arbitrary value with the token.",
       "refs": ["Impeccable extract", "shadcn skill"]
@@ -62,7 +80,7 @@
     {
       "id": "UT-COL7", "name": "Default shadcn theme untouched", "category": "system", "severity": "P2", "detect": "static", "kinds": "style",
       "pattern": "--primary:\\s*(?:222\\.2\\s+47\\.4%\\s+11\\.2%|oklch\\(0?\\.205\\s+0\\s+0\\))",
-      "basis": "tool-heuristic", "applies_when": "scanned style source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (unslop-ui, shadcn skill). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned style source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "The stock shadcn neutral primary is the most common 'default shadcn look' giveaway. Stock defaults are the tell, not shadcn.",
       "fix": "Override the theme tokens (primary, radius, font, shadow) to a deliberate system; keep component APIs.",
       "refs": ["unslop-ui", "shadcn skill"]
@@ -70,7 +88,7 @@
     {
       "id": "UT-TYP1", "name": "Default sans-serif stack", "category": "typography", "severity": "P2", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "font-family:\\s*['\"]?(?:Inter|Roboto|Arial|Geist|Poppins|Open Sans)\\b|[?&]family=(?:Inter|Roboto|Poppins|Open\\+Sans)\\b|\\b(?:Inter|Geist|Roboto|Poppins)\\s*\\(\\s*\\{",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (frontend-design, Impeccable typeset, taste-skill). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Inter/Geist/Roboto everywhere is the typographic average. Exempt it only if DESIGN.md names it as the brand face.",
       "fix": "Choose a face with a point of view; pair a display and a body face that are clearly distinct.",
       "refs": ["frontend-design", "Impeccable typeset", "taste-skill"]
@@ -78,7 +96,7 @@
     {
       "id": "UT-TYP2", "name": "Tiny text (under 12px)", "category": "typography", "severity": "P2", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\btext-\\[(?:[0-9]|1[01])px\\]|font-size:\\s*(?:[0-9]|1[01])px\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Web Interface Guidelines). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Sub-12px text fails legibility for many users and often fails contrast in practice.",
       "fix": "Raise to 12px minimum for captions, 16px for body and form inputs.",
       "refs": ["Web Interface Guidelines"]
@@ -86,7 +104,7 @@
     {
       "id": "UT-TYP3", "name": "Browser zoom disabled", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "user-scalable\\s*=\\s*(?:no|0)|maximum-scale\\s*=\\s*1(?:\\.0)?\\b",
-      "basis": "wcag", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 1.4.4, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Blocking pinch zoom fails WCAG 1.4.4 and hurts low-vision users.",
       "fix": "Remove user-scalable=no / maximum-scale=1. Keep inputs at 16px+ to stop iOS auto-zoom instead.",
       "refs": ["WCAG 1.4.4", "Web Interface Guidelines"]
@@ -94,14 +112,14 @@
     {
       "id": "UT-TYP4", "name": "@font-face without font-display", "category": "performance", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i", "scope": "file",
       "pattern": "@font-face", "unless": "font-display\\s*:",
-      "basis": "industry-guidance", "applies_when": "scanned all source or style file; file-scope pattern match", "min_reviewers": 2,
+      "basis": "published-guidance", "basis_note": "Based on published guidance (Core Web Vitals). A hit is a candidate; confirm it in context.", "applies_when": "scanned all source or style file; file-scope pattern match", "min_reviewers": 2,
       "why": "Without font-display text can stay invisible while the font loads, and layout shifts when it swaps.",
       "fix": "Add font-display: swap (or optional) and a size-adjusted fallback.",
       "refs": ["Core Web Vitals"]
     },
     {
       "id": "UT-TYP5", "name": "Compressed type scale", "category": "typography", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project convention or judgement, not an externally validated threshold. Use it as a structured review question.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Headings and body sit a few pixels apart so nothing reads as more important.",
       "fix": "Define a real scale with clear jumps (ratio at least 1.2); one clear focal size per screen.",
       "how": "List every distinct font-size in computed styles. Fewer than 5 steps or ratio below 1.2 between h1 and body = fail. The 1.2 threshold is a project convention, not a sourced WCAG value.",
@@ -110,7 +128,7 @@
     {
       "id": "UT-LAY1", "name": "Three-up equal card grid", "category": "layout", "severity": "P3", "detect": "static", "kinds": "web",
       "pattern": "\\b(?:md|lg|xl):grid-cols-3\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Taste Skill, anti-ai-detection). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Hint only: three identical feature cards is the default AI section. Confirm the cards differ in content weight and purpose.",
       "fix": "Give one item the stage; vary size and shape; replace icon-cards with real product UI or evidence.",
       "refs": ["Taste Skill", "anti-ai-detection"]
@@ -118,7 +136,7 @@
     {
       "id": "UT-LAY2", "name": "Icon-in-rounded-square tile", "category": "layout", "severity": "P3", "detect": "static", "kinds": "web",
       "pattern": "\\b(?:size|h)-(?:10|11|12|14)\\b[^\"'`\\n]*\\brounded-(?:lg|xl|2xl)\\b[^\"'`\\n]*\\b(?:items-center|justify-center)\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (ui-ux-ai-slop-fixer). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "A tinted rounded square holding a line icon above every heading is a template signature.",
       "fix": "Drop the tile. Use a typographic marker, a real screenshot, or nothing.",
       "refs": ["ui-ux-ai-slop-fixer"]
@@ -126,7 +144,7 @@
     {
       "id": "UT-LAY3", "name": "Glassmorphism / backdrop blur", "category": "layout", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\bbackdrop-blur(?:-\\w+)?\\b|backdrop-filter:\\s*blur",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable, unslop-ui). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Blur on surfaces that sit over nothing is decoration without function.",
       "fix": "Use solid surfaces + elevation; keep blur only for real overlap (sticky nav over content).",
       "refs": ["Impeccable", "unslop-ui"]
@@ -134,7 +152,7 @@
     {
       "id": "UT-LAY4", "name": "Oversized corner radius", "category": "layout", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\brounded-3xl\\b|border-radius:\\s*(?:2[4-9]|[3-9]\\d)px",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (unslop-ui). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "One maximal radius on every element is a default; a radius scale is a decision.",
       "fix": "Define 3 radii (control, container, overlay) and apply by role.",
       "refs": ["unslop-ui"]
@@ -142,7 +160,7 @@
     {
       "id": "UT-LAY5", "name": "100vh / h-screen layout", "category": "responsive", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\b(?:min-)?h-screen\\b|\\b(?:min-)?height:\\s*100vh\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (UI UX Pro Max). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "100vh ignores mobile browser chrome and clips content.",
       "fix": "Use 100dvh / h-dvh (with a vh fallback).",
       "refs": ["UI UX Pro Max"]
@@ -150,7 +168,7 @@
     {
       "id": "UT-LAY6", "name": "z-index arms race", "category": "system", "severity": "P3", "detect": "static", "kinds": "all",
       "pattern": "\\bz-\\[\\d{3,}\\]|z-index:\\s*\\d{4,}",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable extract). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Thousand-level z-indexes mean there is no layering scale.",
       "fix": "Define a z-index token scale (base, sticky, overlay, modal, toast).",
       "refs": ["Impeccable extract"]
@@ -158,7 +176,7 @@
     {
       "id": "UT-LAY7", "name": "Fixed pixel width on layout", "category": "responsive", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "(?<![-\\w])width:\\s*(?:9\\d{2}|\\d{4,})px",
-      "basis": "wcag", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 1.4.10. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Hard-coded 900px+ widths overflow narrow viewports (WCAG 1.4.10 reflow).",
       "fix": "Use max-width with fluid width; verify at 320px.",
       "refs": ["WCAG 1.4.10"]
@@ -166,7 +184,7 @@
     {
       "id": "UT-LAY8", "name": "Overflow-x hidden band-aid", "category": "responsive", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\boverflow-x-hidden\\b|overflow-x:\\s*hidden",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable adapt). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Often added to hide a horizontal-overflow bug instead of fixing the element that overflows.",
       "fix": "Find the overflowing element (outline * in DevTools) and fix it.",
       "refs": ["Impeccable adapt"]
@@ -174,7 +192,7 @@
     {
       "id": "UT-A11-1", "name": "Focus outline removed with no replacement", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "all", "flags": "i", "scope": "file",
       "pattern": "\\boutline-none\\b|outline:\\s*(?:none|0)\\b", "unless": "focus-visible|focus:ring|focus:outline|focus:border|focus:shadow|:focus",
-      "basis": "wcag", "applies_when": "scanned all source or style file; file-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.4.7, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned all source or style file; file-scope pattern match", "min_reviewers": 2,
       "why": "Invisible keyboard focus fails WCAG 2.4.7 and makes the UI unusable without a mouse.",
       "fix": "Style :focus-visible with a high-contrast, unobscured ring; never remove outline without a replacement.",
       "refs": ["WCAG 2.4.7", "Web Interface Guidelines"]
@@ -182,7 +200,7 @@
     {
       "id": "UT-A11-2", "name": "Image without alt", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "<img\\b(?![^>]*\\balt\\s*=)[^>]*>",
-      "basis": "wcag", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 1.1.1. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Missing alt fails WCAG 1.1.1. Decorative images need alt=\"\".",
       "fix": "Describe informative images; use alt=\"\" for decoration.",
       "refs": ["WCAG 1.1.1"]
@@ -190,7 +208,7 @@
     {
       "id": "UT-A11-3", "name": "Click handler on non-interactive element", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "<(?:div|span|li|p|section)\\b(?![^>]*\\brole\\s*=)[^>]*\\bonClick\\s*=",
-      "basis": "wcag", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.1.1, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "div/span with onClick is not focusable and has no role: keyboard and screen-reader users cannot operate it.",
       "fix": "Use <button> or <a>. Semantics before ARIA.",
       "refs": ["WCAG 2.1.1", "Web Interface Guidelines"]
@@ -198,7 +216,7 @@
     {
       "id": "UT-A11-4", "name": "Icon-only button without accessible name", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "<button\\b(?![^>]*\\baria-label(?:ledby)?\\s*=)[^>]*>\\s*<[A-Za-z][\\w.]*\\b[^<>]*\\/>\\s*<\\/button>",
-      "basis": "wcag", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 4.1.2, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "A button whose only child is an icon has no name (WCAG 4.1.2).",
       "fix": "Add aria-label (describe the action, not the icon) or visually-hidden text.",
       "refs": ["WCAG 4.1.2", "Web Interface Guidelines"]
@@ -206,7 +224,7 @@
     {
       "id": "UT-A11-5", "name": "Positive tabindex", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "\\btabindex\\s*=\\s*[\"{]?\\s*[1-9]",
-      "basis": "wcag", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.4.3. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "tabindex > 0 hijacks natural focus order (WCAG 2.4.3).",
       "fix": "Fix DOM order; use tabindex 0 / -1 only.",
       "refs": ["WCAG 2.4.3"]
@@ -214,7 +232,7 @@
     {
       "id": "UT-A11-6", "name": "Paste blocked on an input", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "\\bonPaste\\s*=\\s*\\{[^}]*preventDefault|\\bonpaste\\s*=\\s*[\"']?\\s*return\\s+false",
-      "basis": "wcag", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "WCAG 3.3.8 applies to authentication inputs (login and password). On other inputs a blocked paste is a usability prompt, not an AA failure.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Blocking paste breaks password managers. On login or password fields, it can fail WCAG 3.3.8 (Accessible Authentication).",
       "fix": "Remove the handler.",
       "refs": ["WCAG 3.3.8", "Web Interface Guidelines"]
@@ -222,7 +240,7 @@
     {
       "id": "UT-A11-7", "name": "<html> without lang", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i", "scope": "file",
       "pattern": "<html\\b", "unless": "<html[^>]*\\blang\\s*=", "unless_scope": "file",
-      "basis": "wcag", "applies_when": "scanned web source or style file; file-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 3.1.1. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; file-scope pattern match", "min_reviewers": 2,
       "why": "Screen readers need the page language to pronounce text (WCAG 3.1.1).",
       "fix": "Set <html lang=\"en\"> (or the real language).",
       "refs": ["WCAG 3.1.1"]
@@ -230,7 +248,7 @@
     {
       "id": "UT-A11-8", "name": "Missing viewport meta", "category": "responsive", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i", "scope": "file",
       "pattern": "<head\\b", "unless": "name\\s*=\\s*[\"']viewport[\"']", "unless_scope": "file",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; file-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (UI UX Pro Max). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; file-scope pattern match", "min_reviewers": 2,
       "why": "Without a viewport meta tag mobile browsers render a desktop-width page.",
       "fix": "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
       "refs": ["UI UX Pro Max"]
@@ -238,7 +256,7 @@
     {
       "id": "UT-A11-9", "name": "Placeholder used as the only label", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "<input\\b(?![^>]*\\b(?:aria-label|aria-labelledby|id)\\s*=)[^>]*\\bplaceholder\\s*=",
-      "basis": "wcag", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 3.3.2. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Placeholders vanish on input and are not reliable labels (WCAG 3.3.2).",
       "fix": "Add a visible <label> bound by id/htmlFor.",
       "refs": ["WCAG 3.3.2"]
@@ -246,7 +264,7 @@
     {
       "id": "UT-A11-10", "name": "Hover-only reveal", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "scope": "file",
       "pattern": "\\bgroup-hover:(?:opacity-100|visible|block|flex)\\b", "unless": "group-focus|focus-within|focus-visible:opacity|focus:opacity",
-      "basis": "wcag", "applies_when": "scanned web source or style file; file-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.1.1, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; file-scope pattern match", "min_reviewers": 2,
       "why": "Controls revealed only on hover are unreachable by keyboard (WCAG 2.1.1) and touch.",
       "fix": "Mirror every hover reveal with focus-within / focus-visible, and keep it visible on touch.",
       "refs": ["WCAG 2.1.1", "Web Interface Guidelines"]
@@ -254,7 +272,7 @@
     {
       "id": "UT-A11-11", "name": "Motion with no reduced-motion handling anywhere", "category": "motion", "severity": "P2", "detect": "static", "kinds": "all", "flags": "i", "scope": "project",
       "pattern": "\\banimate-(?:pulse|bounce|ping|spin)\\b|@keyframes|framer-motion|from\\s+['\"]motion/react['\"]|\\bgsap\\b", "unless": "prefers-reduced-motion|useReducedMotion|motion-reduce:|motion-safe:|MotionConfig",
-      "basis": "wcag", "applies_when": "scanned all source or style file; project-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.3.3, which is Level AAA and not required for AA. Treat a hit as a prompt, not an AA failure.", "applies_when": "scanned all source or style file; project-scope pattern match", "min_reviewers": 2,
       "why": "Animation with no prefers-reduced-motion path can trigger vestibular symptoms. WCAG 2.3.3 (Animation from Interactions, Level AAA) expects a way to disable interaction-triggered motion.",
       "fix": "Add a global @media (prefers-reduced-motion: reduce) block and/or useReducedMotion in the motion layer.",
       "refs": ["WCAG 2.3.3", "taste-skill", "Emil Kowalski"]
@@ -262,7 +280,7 @@
     {
       "id": "UT-A11-12", "name": "Dead link (href=\"#\")", "category": "states", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "\\bhref\\s*=\\s*\\{?\\s*[\"']#[\"']",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (ui-ux-ai-slop-fixer). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Placeholder links ship as dead ends and scroll the page to top.",
       "fix": "Wire the real destination or render a <button>.",
       "refs": ["ui-ux-ai-slop-fixer"]
@@ -270,7 +288,7 @@
     {
       "id": "UT-A11-13", "name": "Native alert/confirm dialogs", "category": "states", "severity": "P3", "detect": "static", "kinds": "web",
       "pattern": "(?<![.\\w])(?:alert|confirm)\\(",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Web Interface Guidelines). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Native dialogs are unstyled, unbranded and block the thread; destructive actions deserve Undo or an in-product confirm.",
       "fix": "Use an accessible dialog / toast with Undo.",
       "refs": ["Web Interface Guidelines"]
@@ -278,7 +296,7 @@
     {
       "id": "UT-A11-14", "name": "Autoplay video without controls", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "<video\\b(?![^>]*\\bcontrols\\b)[^>]*\\bautoplay\\b",
-      "basis": "wcag", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.2.2. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Moving content longer than 5s needs a pause mechanism (WCAG 2.2.2).",
       "fix": "Add controls or a visible pause button; respect reduced-motion by not autoplaying.",
       "refs": ["WCAG 2.2.2"]
@@ -286,7 +304,7 @@
     {
       "id": "UT-MOT1", "name": "transition: all", "category": "motion", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\btransition-all\\b|transition:\\s*all\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Emil Kowalski). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Animates properties you did not mean to, causes layout jank.",
       "fix": "Name exact properties (transform, opacity, background-color).",
       "refs": ["Emil Kowalski"]
@@ -294,7 +312,7 @@
     {
       "id": "UT-MOT2", "name": "ease-in on UI motion", "category": "motion", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\bease-in(?![-\\w])",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Emil Kowalski). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "A plain ease-in can delay feedback on an entrance or action; it may be appropriate for some exits. This regex hit is only a review prompt, not proof of bad motion.",
       "fix": "Choose easing to fit motion direction, purpose, and user expectations. Do not replace a curve by name alone; check timing and rendered behavior.",
       "refs": ["Emil Kowalski"]
@@ -302,7 +320,7 @@
     {
       "id": "UT-MOT3", "name": "Looping decorative animation", "category": "motion", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\banimate-(?:pulse|bounce|ping)\\b|\\banimation(?:-iteration-count)?\\s*:[^;{}]*\\binfinite\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable, taste-skill). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Infinite pulses on badges and CTAs add noise and fail 2.2.2 when they run > 5s.",
       "fix": "Animate once, on a state change. Keep loops for true loading/live indicators.",
       "refs": ["Impeccable", "taste-skill"]
@@ -310,7 +328,7 @@
     {
       "id": "UT-MOT4", "name": "Entrance from scale(0)", "category": "motion", "severity": "P3", "detect": "static", "kinds": "all",
       "pattern": "\\bscale\\(0\\)|\\bscale-0\\b|\\bscale:\\s*0\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Emil Kowalski). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Nothing in the real world appears from nothing; scale(0) entrances feel cheap.",
       "fix": "Start at scale 0.95 with opacity 0; scale popovers from their trigger.",
       "refs": ["Emil Kowalski"]
@@ -318,7 +336,7 @@
     {
       "id": "UT-MOT5", "name": "Scroll listener driving UI", "category": "motion", "severity": "P3", "detect": "static", "kinds": "web",
       "pattern": "addEventListener\\(\\s*['\"]scroll['\"]",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (taste-skill). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Main-thread scroll listeners cause jank and break reduced-motion expectations.",
       "fix": "Use IntersectionObserver, CSS scroll-driven animation, or a motion library.",
       "refs": ["taste-skill"]
@@ -326,14 +344,14 @@
     {
       "id": "UT-MOT6", "name": "Slow UI transition", "category": "motion", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "\\bduration-(?:700|1000)\\b|transition[^;{}]*\\b(?:[6-9]\\d{2}|[1-9]\\d{3})ms\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Emil Kowalski). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "UI feedback beyond ~300ms feels laggy (modals and drawers are the exception).",
       "fix": "Cut to 150-250ms for controls and popovers.",
       "refs": ["Emil Kowalski"]
     },
     {
       "id": "UT-MOT7", "name": "No press feedback on controls", "category": "motion", "severity": "P3", "detect": "rendered",
-      "basis": "tool-heuristic", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Emil Kowalski). A hit is a review prompt, not evidence of a defect.", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
       "why": "Buttons that do not respond to :active feel dead.",
       "fix": "Add transform: scale(0.97) on :active, 100-160ms.",
       "how": "Playwright: mouse.down() on each button, screenshot/computed transform differs from rest state.",
@@ -342,7 +360,7 @@
     {
       "id": "UT-CPY1", "name": "Buzzword filler copy", "category": "copy", "severity": "P3", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "\\b(?:supercharge|unleash|elevate your|seamless(?:ly)?|revolutioni[sz]e|next-gen(?:eration)?|cutting-edge|game-chang(?:er|ing)|unlock the power|to the next level|all-in-one platform|streamline your workflow|empowers? (?:teams|you))\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable clarify, ui-ux-ai-slop-fixer). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Interchangeable phrases are the copy version of the purple gradient.",
       "fix": "Say what the product does, to whom, with a concrete noun and number.",
       "refs": ["Impeccable clarify", "ui-ux-ai-slop-fixer"]
@@ -350,7 +368,7 @@
     {
       "id": "UT-CPY2", "name": "Placeholder content shipped", "category": "copy", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "lorem ipsum|\\bYour (?:Company|Brand|Title|Name) Here\\b|\\bAcme(?: Inc\\.?| Corp)?\\b|\\bJohn Doe\\b|\\bJane Doe\\b|@example\\.com\\b|\\bTODO:?\\s*(?:copy|text|content)",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (frontend-design). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Placeholder text produces placeholder-looking design and erodes trust.",
       "fix": "Replace with real content before judging the layout.",
       "refs": ["frontend-design"]
@@ -358,7 +376,7 @@
     {
       "id": "UT-CPY3", "name": "Emoji used as icons", "category": "sameness", "severity": "P3", "detect": "static", "kinds": "web", "flags": "u",
       "pattern": "[\ud83c\udf00-\ud83e\udeff\u2728\u26a1\u2705\u274c\u2b50]",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (UI UX Pro Max, unslop-ui). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Emoji bullets and feature icons signal low effort and render differently per OS.",
       "fix": "Use one real icon set at one stroke weight, or no icon.",
       "refs": ["UI UX Pro Max", "unslop-ui"]
@@ -366,7 +384,7 @@
     {
       "id": "UT-CPY4", "name": "Generic button labels", "category": "copy", "severity": "P3", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": ">\\s*(?:Get Started|Learn More|Click Here|Submit|Read More|Sign Up Now)\\s*<",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Web Interface Guidelines). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "'Get Started' + 'Learn More' is the template CTA pair. Labels should name the outcome.",
       "fix": "Label the specific action: 'Create workspace', 'Save API key'.",
       "refs": ["Web Interface Guidelines"]
@@ -374,7 +392,7 @@
     {
       "id": "UT-CPY5", "name": "Unverifiable social proof", "category": "copy", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "\\bTrusted by\\b[^<\\n]{0,40}\\d[\\d,]*\\+?",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Taste Skill). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Invented stats and logos are a trust risk and a sameness tell. Verify each is real and sourced.",
       "fix": "Replace with a real customer, a real number with a date, or remove.",
       "refs": ["Taste Skill"]
@@ -382,7 +400,7 @@
     {
       "id": "UT-CPY6", "name": "Generic error copy", "category": "states", "severity": "P3", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "Something went wrong|An error occurred|Invalid input|Unknown error",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Web Interface Guidelines, Impeccable clarify). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Errors should say what happened and what to do next.",
       "fix": "Write cause + fix: 'Your API key is expired. Generate a new key in Settings.'",
       "refs": ["Web Interface Guidelines", "Impeccable clarify"]
@@ -390,7 +408,7 @@
     {
       "id": "UT-PRF1", "name": "Image without dimensions", "category": "performance", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "<img\\b(?![^>]*\\b(?:width|height)\\s*=)[^>]*>",
-      "basis": "industry-guidance", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "published-guidance", "basis_note": "Based on published guidance (Core Web Vitals, UI UX Pro Max). A hit is a candidate; confirm it in context.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Images without reserved space cause layout shift (CLS > 0.1).",
       "fix": "Set width/height or aspect-ratio; add loading=lazy below the fold.",
       "refs": ["Core Web Vitals", "UI UX Pro Max"]
@@ -398,7 +416,7 @@
     {
       "id": "UT-PRF2", "name": "Render-blocking font @import", "category": "performance", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
       "pattern": "@import\\s+url\\(\\s*['\"]?https?:\\/\\/fonts\\.googleapis\\.com",
-      "basis": "industry-guidance", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "published-guidance", "basis_note": "Based on published guidance (Core Web Vitals). A hit is a candidate; confirm it in context.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "CSS @import serialises requests and delays first paint.",
       "fix": "Use <link rel=preconnect> + <link rel=stylesheet>, or self-host with font-display.",
       "refs": ["Core Web Vitals"]
@@ -406,7 +424,7 @@
     {
       "id": "UT-SYS1", "name": "Inline style with hard-coded colour", "category": "system", "severity": "P3", "detect": "static", "kinds": "web", "flags": "i",
       "pattern": "style=\\{\\{[^}]*['\"]#[0-9a-f]{3,8}['\"]",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable extract). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Inline hex bypasses theming and dark mode.",
       "fix": "Use a token (CSS variable / theme class).",
       "refs": ["Impeccable extract"]
@@ -414,7 +432,7 @@
     {
       "id": "UT-SYS2", "name": "Raw palette utilities instead of semantic tokens", "category": "system", "severity": "P3", "detect": "static", "kinds": "web",
       "pattern": "\\b(?:bg|text|border)-(?:slate|zinc|gray|neutral)-(?:50|100|200|900|950)\\b",
-      "basis": "tool-heuristic", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (shadcn skill). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "In a shadcn/token project, raw palette classes mean components ignore the theme. Informational elsewhere.",
       "fix": "Use bg-background, text-foreground, border-border, text-muted-foreground.",
       "refs": ["shadcn skill"]
@@ -422,14 +440,14 @@
     {
       "id": "UT-SYS3", "name": "!important", "category": "system", "severity": "P3", "detect": "static", "kinds": "style",
       "pattern": "!important",
-      "basis": "tool-heuristic", "applies_when": "scanned style source or style file; line-scope pattern match", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned style source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Specificity wars are a symptom of missing component boundaries.",
       "fix": "Fix the cascade (layers / component scope).",
       "refs": ["Impeccable"]
     },
     {
       "id": "UT-SYS4", "name": "Duplicate component implementations", "category": "system", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (shadcn skill, Impeccable extract). A hit is a review prompt, not evidence of a defect.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Five different buttons for the same action means the design system is not being used.",
       "fix": "Collapse to one component with variants; delete the rest.",
       "how": "grep -rE '<button|<Button' | cluster by class strings; screenshot every primary button and overlay them.",
@@ -437,7 +455,7 @@
     },
     {
       "id": "UT-SAM1", "name": "Swap test fails", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "If you swap the logo and name for a competitor's and nothing feels wrong, the UI has no identity.",
       "fix": "Anchor to a concrete product truth: its objects, vocabulary, data, materials and users.",
       "how": "Cover the logo, screenshot the hero, ask a fresh agent/person 'what is this product and who is it for?' and 'which competitor could this be?'",
@@ -445,7 +463,7 @@
     },
     {
       "id": "UT-SAM2", "name": "AI median skeleton", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Hero, logo row, three cards, testimonials, pricing, FAQ, footer: the statistical mean of SaaS pages.",
       "fix": "Delete sections that do not earn their screen; reorder around the one job of the page.",
       "how": "Write the section list. If it matches the skeleton in 6+ items, fail.",
@@ -453,7 +471,7 @@
     },
     {
       "id": "UT-SAM3", "name": "Second-order default look", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "The tasteful escape that became the new median: cream + terracotta + serif, near-black + one acid accent, all-caps mono labels, 01/02/03 numbering, one coloured word in the headline.",
       "fix": "State the direction in words first, then check it is not on this list. Era drift is real.",
       "how": "Check palette, display face, label style, numbering and headline emphasis against the list.",
@@ -461,7 +479,7 @@
     },
     {
       "id": "UT-SAM4", "name": "Centered hero + pill badge + dual CTA", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "'New: AI-powered...' pill, centred headline, two buttons, dark mesh behind.",
       "fix": "Open with the most characteristic thing in the subject's world: a live demo, real data, an object, a sentence only this product can say.",
       "how": "Screenshot the first viewport at 1440x900.",
@@ -469,7 +487,7 @@
     },
     {
       "id": "UT-SAM5", "name": "No focal point / equal-weight sections", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Every section has the same rhythm, padding and card treatment; nothing deserves the whole screen.",
       "fix": "Decide what earns a full screen and cut the rest; vary density on purpose.",
       "how": "Blur screenshots to 8px: can you still tell where to look first?",
@@ -477,7 +495,7 @@
     },
     {
       "id": "UT-SAM6", "name": "Generic imagery", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Abstract blobs, stock handshake photos and fake dashboard mockups carry no information.",
       "fix": "Use real product UI, real photographs, real data, or commissioned illustration.",
       "how": "Ask of each image: what does it tell the user that text cannot?",
@@ -485,7 +503,7 @@
     },
     {
       "id": "UT-SAM7", "name": "Template dashboard", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Left sidebar, four KPI cards, one line chart, one table: no domain thinking.",
       "fix": "Start from the user's decision: what do they need to decide in 10 seconds? Design around that.",
       "how": "List the top 3 user decisions and check each is answerable in one glance.",
@@ -493,7 +511,7 @@
     },
     {
       "id": "UT-SAM8", "name": "No owned identity assets", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "No wordmark, illustration style, photography direction, iconography or signature interaction.",
       "fix": "Own at least three: wordmark, a type voice, one signature moment, an image style.",
       "how": "Inventory the assets; count the ones that are not defaults.",
@@ -501,7 +519,7 @@
     },
     {
       "id": "UT-SAM9", "name": "Lookalike test fails", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Put your page next to the default AI output for the same brief and 5 competitors; if a stranger cannot pick yours out, the sea of sameness has you.",
       "fix": "Re-run the direction step with an explicit anti-reference list.",
       "how": "Generate the baseline with the generic prompt, screenshot all, shuffle, ask three people to find yours.",
@@ -509,7 +527,7 @@
     },
     {
       "id": "UT-SAM10", "name": "Interchangeable brand voice", "category": "sameness", "severity": "P2", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "author-judgment", "basis_note": "Project judgement tied to the proposed distinctiveness measure in docs/validation/DISTINCTIVENESS.md. Not a measurement.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Headlines like 'Build faster. Ship smarter.' could belong to any product.",
       "fix": "Write copy only this product could say; name real nouns.",
       "how": "Paste the headlines into a different product's page: does it still fit?",
@@ -517,7 +535,7 @@
     },
     {
       "id": "UT-REN1", "name": "Contrast failures (rendered)", "category": "a11y", "severity": "P1", "detect": "rendered",
-      "basis": "wcag", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 1.4.3, axe-core. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
       "why": "Text under 4.5:1 (3:1 large text and UI components) fails WCAG 1.4.3 / 1.4.11.",
       "fix": "Adjust tokens, not individual elements.",
       "how": "axe-core color-contrast rule via @axe-core/playwright on every route and theme.",
@@ -525,7 +543,7 @@
     },
     {
       "id": "UT-REN2", "name": "Target size too small", "category": "a11y", "severity": "P1", "detect": "rendered",
-      "basis": "wcag", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "WCAG 2.5.8 has exceptions (inline links in sentences, user-agent sizing, essential presentation). Confirm each candidate in context.", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
       "why": "WCAG 2.5.8 (Target Size Minimum, Level AA) needs 24x24 CSS px for pointer targets, with exceptions such as inline links in sentences, user-agent default sizing, and essential presentation.",
       "fix": "Pad hit areas; keep 8px spacing between targets.",
       "how": "Playwright: boundingBox() on every button/link/input; flag width or height < 24 as a review candidate only. Check the WCAG 2.5.8 exceptions (inline links in sentences, user-agent default sizing, essential presentation) before treating a small target as a failure.",
@@ -533,7 +551,7 @@
     },
     {
       "id": "UT-REN3", "name": "Keyboard trap or unreachable primary action", "category": "a11y", "severity": "P0", "detect": "rendered",
-      "basis": "wcag", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.1.2, WAI-ARIA APG. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
       "why": "If the main task cannot be completed by keyboard, the UI is blocked for a whole class of users.",
       "fix": "Fix DOM order, focus management and modal trapping/return per WAI-ARIA patterns.",
       "how": "Tab through each flow with the mouse unplugged; Shift+Tab out of every modal; Esc closes overlays.",
@@ -541,7 +559,7 @@
     },
     {
       "id": "UT-REN4", "name": "Focus obscured by sticky UI", "category": "a11y", "severity": "P1", "detect": "rendered",
-      "basis": "wcag", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.4.11. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
       "why": "Sticky headers/banners covering the focused element fail WCAG 2.4.11.",
       "fix": "scroll-padding-top equal to header height; keep banners dismissible.",
       "how": "Tab through long pages and watch the focused element at the viewport edges.",
@@ -549,7 +567,7 @@
     },
     {
       "id": "UT-REN5", "name": "Horizontal scroll at 320px / 400% zoom", "category": "responsive", "severity": "P1", "detect": "rendered",
-      "basis": "wcag", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 1.4.10. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
       "why": "Content must reflow without two-dimensional scrolling (WCAG 1.4.10).",
       "fix": "Fluid layouts; wrap long strings; tables get a responsive pattern.",
       "how": "Playwright at 320x640: document.documentElement.scrollWidth > clientWidth.",
@@ -557,7 +575,7 @@
     },
     {
       "id": "UT-REN6", "name": "Core Web Vitals over budget", "category": "performance", "severity": "P1", "detect": "rendered",
-      "basis": "industry-guidance", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
+      "basis": "published-guidance", "basis_note": "Based on published guidance (web.dev/vitals, Lighthouse). A hit is a candidate; confirm it in context.", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
       "why": "Good = LCP <= 2.5s, INP <= 200ms, CLS <= 0.1 at the 75th percentile. INP is a field metric; Lighthouse lab runs cannot measure it.",
       "fix": "Optimise the LCP element, defer non-critical JS, reserve space.",
       "how": "Lighthouse CI on mobile gives lab LCP, CLS and a TBT proxy only. Use field data (CrUX or RUM) for INP and p75 checks; do not call Core Web Vitals passed from lab data alone.",
@@ -565,7 +583,7 @@
     },
     {
       "id": "UT-REN7", "name": "Heading structure broken", "category": "a11y", "severity": "P2", "detect": "rendered",
-      "basis": "wcag", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Heading-order alone is an axe best-practice check, not a WCAG failure. Confirm missing or misleading headings against WCAG 1.3.1 and 2.4.6 by hand.", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
       "why": "Skipped heading levels alone are an axe best-practice finding, not a WCAG failure. Missing or misleading headings also weaken WCAG 1.3.1 and 2.4.6, and confusing heading order hinders screen reader navigation.",
       "fix": "One h1; levels descend without gaps; style with classes not tags.",
       "how": "axe heading-order rule (best practice, not a WCAG failure by itself) or a Playwright DOM walk; confirm missing or misleading headings by hand.",
@@ -573,7 +591,7 @@
     },
     {
       "id": "UT-REN8", "name": "Text resize/spacing breaks layout", "category": "responsive", "severity": "P2", "detect": "rendered",
-      "basis": "wcag", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 1.4.4, WCAG 1.4.12. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "rendered page exercised in a browser with the rule check", "min_reviewers": 2,
       "why": "Users override text spacing and zoom text to 200%; fixed-height containers clip.",
       "fix": "Use min-height, not height; allow wrapping; test long strings.",
       "how": "Inject the WCAG 1.4.12 text-spacing bookmarklet CSS and zoom text 200%.",
@@ -581,7 +599,7 @@
     },
     {
       "id": "UT-ST1", "name": "Missing empty / loading / error states", "category": "states", "severity": "P1", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable harden, Impeccable onboard). A hit is a review prompt, not evidence of a defect.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "AI-generated UI shows the happy path with seed data; real users meet blank, slow and broken.",
       "fix": "Design all seven states per view: empty, loading, partial, error, success, offline, permission-denied.",
       "how": "Throttle the network, return 500s, clear the data, revoke permissions; screenshot each.",
@@ -589,7 +607,7 @@
     },
     {
       "id": "UT-ST2", "name": "Primary task dead-ends", "category": "states", "severity": "P0", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "published-guidance", "basis_note": "Based on published guidance (Nielsen heuristic 1, 3, 9). A hit is a candidate; confirm it in context.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "A flow that cannot finish (broken form, button wired to nothing, modal with no exit) blocks the product's reason to exist.",
       "fix": "Fix before any visual work.",
       "how": "Walk each primary job-to-be-done end to end, on desktop and mobile, as a first-time user.",
@@ -597,7 +615,7 @@
     },
     {
       "id": "UT-ST3", "name": "Destructive action without confirm or undo", "category": "states", "severity": "P1", "detect": "judgment",
-      "basis": "tool-heuristic", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "published-guidance", "basis_note": "Based on published guidance (Nielsen heuristic 5, Web Interface Guidelines). A hit is a candidate; confirm it in context.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Delete / overwrite with one click and no Undo violates error prevention.",
       "fix": "Prefer Undo with a safe window; otherwise a specific confirm naming the object.",
       "how": "Find every delete/reset/leave-page; trigger it.",
@@ -605,7 +623,7 @@
     },
     {
       "id": "UT-ST4", "name": "Forms lose or hide errors", "category": "states", "severity": "P1", "detect": "judgment",
-      "basis": "wcag", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
+      "basis": "accessibility-standard", "basis_note": "Cites WCAG 3.3.1, UI UX Pro Max. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "reviewer inspects rendered UI with stated product intent", "min_reviewers": 2,
       "why": "Clearing input on error, errors only in colour, or errors far from the field.",
       "fix": "Keep input, inline messages tied via aria-describedby, summary + focus first error.",
       "how": "Submit each form empty, invalid and with the network down.",

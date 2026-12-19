@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { categories, rules, sevName, sevOrder } from "../data/rules";
-import type { Rule, Severity } from "../data/types";
+import { basisDefinitions, basisOrder, categories, rules, sevName, sevOrder } from "../data/rules";
+import type { Rule, RuleBasis, Severity } from "../data/types";
 import { cn } from "../utils/cn";
 import { CopyButton, SectionHead, SevChip } from "./ui";
 
@@ -17,8 +17,11 @@ function Row({ r }: { r: Rule }) {
         <SevChip sev={r.severity} />
         <span className="mono text-[12px] text-ink-2 md:order-none">{r.id}</span>
         <span className="col-span-2 text-[15px] font-semibold md:col-span-1">{r.name}</span>
-        <span className="col-span-2 text-[12px] text-muted md:col-span-1 md:text-right">
-          {detectLabel[r.detect]} · {r.category}{" "}
+        <span className="col-span-2 flex flex-wrap items-center gap-x-2 text-[12px] text-muted md:col-span-1 md:justify-end md:text-right">
+          <span>{detectLabel[r.detect]} · {r.category} · {basisDefinitions[r.basis].label}</span>
+          {r.basis === "tool-heuristic" && (
+            <span className="border border-ink px-1 text-[11px] font-semibold text-ink">heuristic only</span>
+          )}{" "}
           <span aria-hidden="true" className="inline-block transition-transform duration-150 group-open:rotate-90">
             ▸
           </span>
@@ -26,6 +29,9 @@ function Row({ r }: { r: Rule }) {
       </summary>
       <div className="grid gap-4 bg-paper-2/70 px-3 pb-4 pt-3 text-[15px] md:grid-cols-2">
         <div className="space-y-2">
+          <p>
+            <b>Basis: {basisDefinitions[r.basis].label}.</b> {r.basis_note}
+          </p>
           <p>
             <b>Why it matters.</b> {r.why}
           </p>
@@ -78,6 +84,7 @@ export function Rules() {
   const [sev, setSev] = useState<Severity[]>([]);
   const [detect, setDetect] = useState<"all" | Rule["detect"]>("all");
   const [cat, setCat] = useState("all");
+  const [basis, setBasis] = useState<"all" | RuleBasis>("all");
   const [q, setQ] = useState("");
 
   const shown = useMemo(() => {
@@ -87,9 +94,10 @@ export function Rules() {
         (sev.length === 0 || sev.includes(r.severity)) &&
         (detect === "all" || r.detect === detect) &&
         (cat === "all" || r.category === cat) &&
-        (!needle || `${r.id} ${r.name} ${r.why} ${r.fix} ${(r.refs ?? []).join(" ")}`.toLowerCase().includes(needle))
+        (basis === "all" || r.basis === basis) &&
+        (!needle || `${r.id} ${r.name} ${r.why} ${r.fix} ${r.basis} ${basisDefinitions[r.basis].label} ${(r.refs ?? []).join(" ")}`.toLowerCase().includes(needle))
     );
-  }, [sev, detect, cat, q]);
+  }, [sev, detect, cat, basis, q]);
 
   const toggleSev = (s: Severity) => setSev((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
 
@@ -105,12 +113,13 @@ export function Rules() {
           <>
             {rules.length} rules in <code className="mono bg-paper-3 px-1">rules/ui-tripwire-rules.json</code>, each with a severity, why it matters, how
             to fix it and where it was seen. Static rules run in the CLI and in the scanner above; rendered rules need a browser; judgment rules need
-            eyes. Every rule cites the upstream project that inspired it.
+            eyes. Basis shows how each rule is justified: a WCAG criterion, published guidance, another tool's heuristic (a prompt only), or the author's
+            judgement. Every rule also lists the upstream project that inspired it.
           </>
         }
       />
 
-      <div className="mb-4 grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
+      <div className="mb-4 grid gap-3 md:grid-cols-[1fr_auto_auto_auto_auto]">
         <div>
           <label htmlFor="rule-q" className="mb-1 block text-sm font-semibold">
             Search rules
@@ -133,6 +142,19 @@ export function Rules() {
             <option value="static">Static</option>
             <option value="rendered">Rendered</option>
             <option value="judgment">Judgment</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="rule-basis" className="mb-1 block text-sm font-semibold">
+            Basis
+          </label>
+          <select id="rule-basis" value={basis} onChange={(e) => setBasis(e.target.value as typeof basis)} className={field}>
+            <option value="all">All bases</option>
+            {basisOrder.map((b) => (
+              <option key={b} value={b}>
+                {basisDefinitions[b].label}
+              </option>
+            ))}
           </select>
         </div>
         <div>

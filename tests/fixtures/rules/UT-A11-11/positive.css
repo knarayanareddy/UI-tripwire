@@ -1,0 +1,7 @@
+.toast {
+  animation: slide-in 200ms ease-out;
+}
+@keyframes slide-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

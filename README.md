@@ -54,6 +54,8 @@ Run locally with `npm ci && npm run dev -- --host 0.0.0.0`, then open **Validati
 
 The “sea of sameness” review is not a blacklist of fonts, colors, components, or AI use. Defaults become a concern when they are unexamined, repeated, unsupported by product intent, or obscure a product's identity. Record the product's actual intent and intentional choices before judging them. Avoid swapping one fashionable template for another.
 
+There is no validated measure of distinctiveness yet. [`docs/validation/DISTINCTIVENESS.md`](docs/validation/DISTINCTIVENESS.md) is a proposed protocol: a blinded real-pick test with logos and names hidden. It has no pilot data. Each rule now states its basis: an accessibility standard, published guidance, a tool heuristic (a prompt only), or the author's judgement.
+
 ## What the scanner does—and does not do
 
 The catalogue currently has 75 rules: 50 static source-pattern candidates, 9 rendered checks, and 16 human/agent judgment checks. The Python CLI executes the static rules; the browser scanner in the handbook is an educational snippet scanner, not a substitute for the CLI or a browser audit. Neither one proves a UI is good or accessible. Use a real browser, representative routes/states/viewports, keyboard testing, and assistive-technology checks for those claims.

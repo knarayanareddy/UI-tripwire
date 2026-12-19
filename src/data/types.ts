@@ -26,6 +26,13 @@ export interface Phase {
 
 export type Severity = "P0" | "P1" | "P2" | "P3";
 
+export type RuleBasis = "accessibility-standard" | "published-guidance" | "tool-heuristic" | "author-judgment";
+
+export interface BasisDefinition {
+  label: string;
+  claim: string;
+}
+
 export interface Rule {
   id: string;
   name: string;
@@ -35,8 +42,13 @@ export interface Rule {
   kinds?: "web" | "style" | "all";
   pattern?: string;
   unless?: string;
+  unless_scope?: "file";
   flags?: string;
   scope?: "file" | "project";
+  basis: RuleBasis;
+  basis_note: string;
+  applies_when: string;
+  min_reviewers: number;
   why: string;
   fix: string;
   how?: string;
