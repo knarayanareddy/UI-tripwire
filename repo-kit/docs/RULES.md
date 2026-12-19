@@ -67,7 +67,7 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 | `UT-SYS2` | P3 | static | system | Raw palette utilities instead of semantic tokens |
 | `UT-SYS3` | P3 | static | system | `!important` |
 | `UT-SYS4` | P2 | judgment | system | Duplicate component implementations |
-| `UT-SAM1` | P1 | judgment | sameness | Swap test fails |
+| `UT-SAM1` | P2 | judgment | sameness | Swap test fails |
 | `UT-SAM2` | P2 | judgment | sameness | AI median skeleton |
 | `UT-SAM3` | P2 | judgment | sameness | Second-order default look |
 | `UT-SAM4` | P2 | judgment | sameness | Centered hero + pill badge + dual CTA |
@@ -75,7 +75,7 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 | `UT-SAM6` | P2 | judgment | sameness | Generic imagery |
 | `UT-SAM7` | P2 | judgment | sameness | Template dashboard |
 | `UT-SAM8` | P2 | judgment | sameness | No owned identity assets |
-| `UT-SAM9` | P1 | judgment | sameness | Lookalike test fails |
+| `UT-SAM9` | P2 | judgment | sameness | Lookalike test fails |
 | `UT-SAM10` | P2 | judgment | sameness | Interchangeable brand voice |
 | `UT-REN1` | P1 | rendered | a11y | Contrast failures (rendered) |
 | `UT-REN2` | P1 | rendered | a11y | Target size too small |

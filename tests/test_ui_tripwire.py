@@ -39,6 +39,15 @@ class ScannerCliTests(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual({"static", "rendered", "judgment"}, {rule["detect"] for rule in rules})
 
+    def test_taste_rules_are_not_p0_or_p1(self) -> None:
+        rules = json.loads(RULES.read_text(encoding="utf-8"))["rules"]
+        sameness = [rule for rule in rules if rule["category"] == "sameness"]
+        self.assertTrue(sameness)
+        self.assertEqual(
+            [],
+            [rule["id"] for rule in sameness if rule["severity"] in {"P0", "P1"}],
+        )
+
     def test_json_finding_and_threshold_exit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             target = self.fixture(Path(tmp))

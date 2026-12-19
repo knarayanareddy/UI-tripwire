@@ -381,7 +381,7 @@
       "refs": ["shadcn skill", "Impeccable extract"]
     },
     {
-      "id": "UT-SAM1", "name": "Swap test fails", "category": "sameness", "severity": "P1", "detect": "judgment",
+      "id": "UT-SAM1", "name": "Swap test fails", "category": "sameness", "severity": "P2", "detect": "judgment",
       "why": "If you swap the logo and name for a competitor's and nothing feels wrong, the UI has no identity.",
       "fix": "Anchor to a concrete product truth: its objects, vocabulary, data, materials and users.",
       "how": "Cover the logo, screenshot the hero, ask a fresh agent/person 'what is this product and who is it for?' and 'which competitor could this be?'",
@@ -437,7 +437,7 @@
       "refs": ["UI UX Pro Max brand skills", "Taste Skill"]
     },
     {
-      "id": "UT-SAM9", "name": "Lookalike test fails", "category": "sameness", "severity": "P1", "detect": "judgment",
+      "id": "UT-SAM9", "name": "Lookalike test fails", "category": "sameness", "severity": "P2", "detect": "judgment",
       "why": "Put your page next to the default AI output for the same brief and 5 competitors; if a stranger cannot pick yours out, the sea of sameness has you.",
       "fix": "Re-run the direction step with an explicit anti-reference list.",
       "how": "Generate the baseline with the generic prompt, screenshot all, shuffle, ask three people to find yours.",
