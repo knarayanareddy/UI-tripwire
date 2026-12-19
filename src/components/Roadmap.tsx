@@ -44,7 +44,7 @@ function Strip() {
                 <span className="flex items-baseline justify-between">
                   <span className="display text-3xl leading-none">{String(p.n).padStart(2, "0")}</span>
                   {complete && (
-                    <span className={cn("mono px-1 text-[12px]", on ? "bg-wire text-ink" : "bg-ink text-wire")}>passed</span>
+                    <span className={cn("mono px-1 text-[12px]", on ? "bg-wire text-ink" : "bg-ink text-wire")}>ticked</span>
                   )}
                 </span>
                 <span className="mt-1 block text-[13px] font-semibold leading-tight">{p.title.split(":")[0]}</span>

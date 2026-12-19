@@ -238,6 +238,11 @@ def cmd_scan(args: argparse.Namespace) -> int:
     rules = load_rules(Path(args.rules) if args.rules else default_rules_path())
     only = {s.strip() for s in args.only.split(",")} if args.only else set()
     skip = {s.strip() for s in args.skip.split(",")} if args.skip else set()
+    known = {r["id"] for r in rules}
+    for flag, selected in (("--only", only), ("--skip", skip)):
+        unknown = sorted(selected - known)
+        if unknown:
+            raise GuardError(f"unknown rule id in {flag}: {', '.join(unknown)}")
     findings, files = scan(root, rules, only, skip, use_ignore=not args.no_ignore)
 
     if args.write_baseline:
