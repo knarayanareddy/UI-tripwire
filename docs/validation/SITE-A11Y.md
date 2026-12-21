@@ -10,7 +10,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-`npm run test:e2e` builds the app and serves `dist/` with `vite preview` on `127.0.0.1:4173`.
+`npm run test:e2e` builds the app and serves `dist/` with `vite preview` on `127.0.0.1:4173`. CI runs the same command on Node 22 and 24 in the `e2e` job.
 
 Tools used: Playwright 1.66.1, Chromium 161.0.8219.4, axe-core 4.14.1 through `@axe-core/playwright`. Run on macOS with Node v26.10.0 and npm 11.19.1.
 

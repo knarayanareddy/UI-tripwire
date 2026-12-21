@@ -19,6 +19,8 @@
 - The Rule catalogue UI shows the basis, filters by basis and marks tool heuristics as "heuristic only".
 - The scanner skips symlinked directories and non-regular files with a warning, fails closed on an unreadable ignore file, and escapes control characters in terminal output.
 - Validation Lab ledger logic moved to `src/lib/labLedger.ts`. Exclusion dates must be real calendar dates, so `2026-02-30` is rejected. Import rejects prototype-polluting entry keys.
+- CI is split into three jobs: scanner and security tests on Python 3.9–3.13, app tests, typecheck and build on Node 22 and 24, and Playwright smoke and accessibility tests on Node 22 and 24. `actions/checkout`, `actions/setup-node` and `actions/setup-python` are pinned to current releases that run on Node 24.
+- `package.json` test scripts are split into `test:scanner`, `test:kit`, `test:rules` and `test:lab`; `npm test` still runs all four.
 
 ### Fixed
 

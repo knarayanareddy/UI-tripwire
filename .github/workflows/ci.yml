@@ -8,21 +8,69 @@ permissions:
   contents: read
 
 jobs:
-  checks:
+  scanner:
+    name: scanner (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          node-version: 22
+          python-version: ${{ matrix.python-version }}
+      - name: Scanner and security tests
+        run: python -m unittest discover -s tests -v
+
+  app:
+    name: app (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22", "24"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
           cache: npm
       - name: Install dependencies without running scripts
         run: npm ci --ignore-scripts
-      - name: Scanner and packaging tests
-        run: npm test
+      - name: Kit packaging test
+        run: npm run test:kit
+      - name: Rule fixture tests
+        run: npm run test:rules
+      - name: Validation Lab tests
+        run: npm run test:lab
       - name: Typecheck
         run: npm run typecheck
       - name: Build
         run: npm run build
+
+  e2e:
+    name: e2e (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22", "24"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - name: Install dependencies without running scripts
+        run: npm ci --ignore-scripts
+      - name: Install Chromium and system libraries
+        run: npx playwright install --with-deps chromium
+      - name: Browser smoke and accessibility tests
+        run: npm run test:e2e
