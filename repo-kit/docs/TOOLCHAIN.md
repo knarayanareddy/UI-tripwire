@@ -64,6 +64,16 @@ Optional rendered-state examples in `repo-kit/templates/playwright/` skip unless
 - `visual-regression.spec.ts`: optional `toHaveScreenshot` baselines for stable pages only, with `UT_VISUAL=1`. Generate baselines with `--update-snapshots` in the same OS, browser and font stack as CI, review every PNG, and commit only intended changes. Tune sensitivity with `UT_MAX_DIFF_PIXEL_RATIO` (default 0.01) and `UT_PIXEL_THRESHOLD` (default 0.2). Baselines live next to the test file by default, following `snapshotPathTemplate` in the Playwright config. Font rasterization, antialiasing, browser updates, OS differences, dynamic data and animations cause flake; mask dynamic regions and keep thresholds small. No hosted visual service is used.
 - Limits: DOM injection and browser emulation on the routes you list are not translation review, a paper/PDF check, a real outage or service-worker test, or an accessibility audit. ARIA snapshots record one state; they do not prove the accessibility tree is correct. Visual baselines are sensitive to fonts, OS and browser versions, and thresholds can mask small real changes. Do not claim coverage for screens you did not render.
 
+### Optional linter config examples
+
+Static source-level linters can catch some issues before rendering. They are optional, are not installed by this repo, and are not a WCAG conformance result:
+
+- `repo-kit/templates/lint/eslint.config.mjs`: ESLint flat config with `eslint-plugin-jsx-a11y` for JavaScript/JSX source.
+- `repo-kit/templates/lint/stylelint.config.mjs`: Stylelint rules `color-no-hex` (use design tokens) and `declaration-no-important`.
+- `repo-kit/templates/lint/htmlvalidate.config.mjs`: html-validate `recommended` preset for static or built HTML. Copy it to `.htmlvalidate.mjs` or pass `--config`.
+
+See `repo-kit/templates/lint/README.md` for pinned versions checked on 2026-12-23, install and run commands, and limits. A clean lint run does not check rendered DOM, contrast, keyboard flow, layout, motion or runtime states. Do not claim coverage for files or screens not linted or rendered.
+
 ### Agent-assisted review
 
 Use the master/phase prompts with a pinned commit and explicit product brief. The agent must provide file/route, state, viewport, evidence, repro, disproof attempt, impact, and limits. Do not give a model credentials or ask it to modify the reviewed copy.

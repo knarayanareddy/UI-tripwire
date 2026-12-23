@@ -32,6 +32,10 @@ try {
     "templates/COVERAGE.md",
     "templates/USER-SESSION.md",
     "templates/findings.schema.json",
+    "templates/lint/README.md",
+    "templates/lint/eslint.config.mjs",
+    "templates/lint/stylelint.config.mjs",
+    "templates/lint/htmlvalidate.config.mjs",
     "templates/playwright/a11y.spec.ts",
     "templates/playwright/aria-snapshot.spec.ts",
     "templates/playwright/resilience.spec.ts",
@@ -72,6 +76,24 @@ try {
   assert.ok(visualTemplate.includes("snapshotPathTemplate"), "visual regression template should explain the baseline path");
   assert.ok(/font|OS/i.test(visualTemplate) && /flake/i.test(visualTemplate), "visual regression template should state flake limits");
   assert.ok(/not a WCAG/i.test(visualTemplate), "visual regression template must state it is not a WCAG audit");
+
+  const eslintTemplate = await text("templates/lint/eslint.config.mjs");
+  const stylelintTemplate = await text("templates/lint/stylelint.config.mjs");
+  const htmlvalidateTemplate = await text("templates/lint/htmlvalidate.config.mjs");
+  const lintReadme = await text("templates/lint/README.md");
+  for (const [name, content] of [
+    ["eslint", eslintTemplate],
+    ["stylelint", stylelintTemplate],
+    ["html-validate", htmlvalidateTemplate],
+    ["lint README", lintReadme],
+  ]) {
+    assert.ok(/static-only|\bstatic\b/i.test(content), `${name} template must state its static limit`);
+    assert.ok(/not (a )?WCAG conformance/i.test(content), `${name} template must state it is not a WCAG conformance result`);
+  }
+  assert.ok(eslintTemplate.includes("flatConfigs.recommended"), "ESLint template should use the jsx-a11y flat config");
+  assert.ok(stylelintTemplate.includes("'color-no-hex'"), "Stylelint template should flag raw hex colors");
+  assert.ok(stylelintTemplate.includes("'declaration-no-important'"), "Stylelint template should flag !important");
+  assert.ok(htmlvalidateTemplate.includes("html-validate:recommended"), "html-validate template should use the recommended preset");
 
   console.log(`Portable kit archive OK: ${paths.length} files, ${bytes.length} bytes`);
 } finally {
