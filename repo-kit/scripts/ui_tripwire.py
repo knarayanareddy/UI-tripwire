@@ -256,7 +256,8 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
                 occurrences[snip] = occurrences.get(snip, 0) + 1
                 findings.append({
                     "rule": rule["id"], "name": rule["name"], "severity": rule["severity"],
-                    "category": rule.get("category", ""), "path": rel, "line": line_of(text, m.start()),
+                    "category": rule.get("category", ""), "basis": rule.get("basis", ""),
+                    "detect": rule["detect"], "path": rel, "line": line_of(text, m.start()),
                     "evidence": snip, "fix": rule.get("fix", ""),
                     "fingerprint": fingerprint(rule["id"], rel, snip, occurrences[snip]),
                 })
@@ -268,7 +269,8 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
             rel, line, snip = st["first"]
             findings.append({
                 "rule": rule["id"], "name": rule["name"], "severity": rule["severity"],
-                "category": rule.get("category", ""), "path": rel, "line": line,
+                "category": rule.get("category", ""), "basis": rule.get("basis", ""),
+                "detect": rule["detect"], "path": rel, "line": line,
                 "evidence": snip, "fix": rule.get("fix", ""), "fingerprint": fingerprint(rule["id"], rel, snip),
             })
     findings.sort(key=lambda f: (SEV_RANK[f["severity"]], f["rule"], f["path"], f["line"]))
@@ -327,7 +329,8 @@ def render_sarif(findings: list[dict], rules: list[dict]) -> str:
         "runs": [{
             "tool": {"driver": {"name": "ui-tripwire", "rules": [
                 {"id": r["id"], "name": r["name"], "shortDescription": {"text": r["name"]},
-                 "fullDescription": {"text": r.get("why", "")}, "help": {"text": r.get("fix", "")}}
+                 "fullDescription": {"text": r.get("why", "")}, "help": {"text": r.get("fix", "")},
+                 "properties": {"basis": r.get("basis", ""), "detect": r["detect"]}}
                 for r in rules if r["id"] in used]}},
             "results": [{
                 "ruleId": f["rule"], "level": level[f["severity"]],

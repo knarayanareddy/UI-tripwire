@@ -14,7 +14,8 @@
     "test:rules": "node tests/test-rule-fixtures.mjs",
     "test:lab": "node tests/test-validation-lab.mjs",
     "test": "npm run test:scanner && npm run test:kit && npm run test:rules && npm run test:lab",
-    "test:e2e": "npm run build && playwright test"
+    "test:e2e": "npm run build && playwright test",
+    "test:e2e:chromium": "npm run build && playwright test --project=chromium"
   },
   "dependencies": {
     "clsx": "2.1.1",

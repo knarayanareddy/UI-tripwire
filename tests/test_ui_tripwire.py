@@ -84,6 +84,8 @@ class ScannerCliTests(unittest.TestCase):
         self.assertEqual("P1", finding["severity"])
         self.assertEqual(2, finding["line"])
         self.assertIn("<img", finding["evidence"])
+        self.assertEqual("accessibility-standard", finding["basis"])
+        self.assertEqual("static", finding["detect"])
 
     def test_threshold_can_be_relaxed_for_triage(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -242,6 +244,27 @@ class ScannerCliTests(unittest.TestCase):
                 if rule.get("unless"):
                     re.compile(rule["unless"], flags)
                 self.assertIn(f"`{rule['id']}`", docs)
+
+    def test_sarif_rules_include_basis_and_detect(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = self.fixture(Path(tmp))
+            result = self.run_cli("scan", str(target), "--format", "sarif", "--fail-on", "P0")
+        self.assertEqual(0, result.returncode, result.stderr)
+        sarif = json.loads(result.stdout)
+        rules = {item["id"]: item for item in sarif["runs"][0]["tool"]["driver"]["rules"]}
+        self.assertIn("UT-A11-2", rules)
+        self.assertEqual("accessibility-standard", rules["UT-A11-2"]["properties"]["basis"])
+        self.assertEqual("static", rules["UT-A11-2"]["properties"]["detect"])
+
+    def test_findings_schema_v3_contract(self) -> None:
+        schema = json.loads((ROOT / "repo-kit" / "templates" / "findings.schema.json").read_text(encoding="utf-8"))
+        self.assertIn("schema v3", schema["title"])
+        props = schema["items"]["properties"]
+        for key in ("selector", "evidenceQuote", "basis", "method", "ruleVersion"):
+            self.assertIn(key, props)
+        self.assertIn("probabilistic", props["method"]["enum"])
+        coverage = (ROOT / "repo-kit" / "templates" / "COVERAGE.md").read_text(encoding="utf-8")
+        self.assertIn("## Not evaluated", coverage)
 
     def test_scanner_output_has_version_and_rules_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

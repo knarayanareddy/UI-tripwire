@@ -48,7 +48,10 @@ Swap test: pass / fail / inconclusive / not_tested. Blur test: pass / fail / inc
 
 ### F-01 [P1] <short title>
 - **Rule:** UT-XXX  **Route:** /path  **Viewport/theme/state:** 390 / light / error
-- **Evidence:** screenshot `.ui-tripwire/shots/...png`, selector, computed style or axe node
+- **Basis / Method:** accessibility-standard / rendered (or static, judgment, probabilistic)
+- **Selector / Locator:** CSS selector, locator or source path:line
+- **Evidence:** screenshot `.ui-tripwire/shots/...png`, computed style or axe node
+- **Evidence quote:** short quoted text or measured value
 - **Trace:** user action -> element -> observed result (file:line if known)
 - **Likelihood / Impact / Confidence:** high / blocks sign-up / high (reasons)
 - **Claim rung:** observed | inferred | unverified  **Status:** confirmed | rejected | inconclusive | not-tested
@@ -85,4 +88,4 @@ Swap test: pass / fail / inconclusive / not_tested. Blur test: pass / fail / inc
 
 ## 9. Honest limits
 
-What was not covered, what tools were unavailable, time-box notes, anything provisional.
+What was not covered, what tools were unavailable, time-box notes, anything provisional. Link the "Not evaluated" table in `coverage.md` here. Probabilistic agent findings need human triage and are never a pass/fail gate.
