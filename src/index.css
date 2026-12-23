@@ -39,6 +39,8 @@ body {
   line-height: 1.55;
   font-size: 16px;
   text-rendering: optimizeLegibility;
+  /* Long unbroken strings (IDs, URLs, injected stress text) must wrap instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 ::selection {

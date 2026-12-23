@@ -33,6 +33,8 @@ try {
     "templates/USER-SESSION.md",
     "templates/findings.schema.json",
     "templates/playwright/a11y.spec.ts",
+    "templates/playwright/aria-snapshot.spec.ts",
+    "templates/playwright/resilience.spec.ts",
     "templates/playwright/screenshot-matrix.spec.ts",
     "github/workflows/ui-tripwire.yml",
     ".uitripwireignore",

@@ -1,6 +1,6 @@
 # Own-site browser and accessibility check
 
-**Date:** 2026-12-19, updated 2026-12-23. **Scope:** the interactive handbook in `src/`. **Result:** 16 Playwright tests pass on Chromium, Firefox and WebKit (48 runs total) on macOS after the fixes below. axe reports zero automated WCAG A/AA violations at 1440×900, 390×844 and 320×640. This is a self-check, not an independent audit or a WCAG conformance claim.
+**Date:** 2026-12-19, updated 2026-12-23. **Scope:** the interactive handbook in `src/`. **Result:** 20 Playwright tests pass on Chromium, Firefox and WebKit (60 runs total) on macOS after the fixes below. axe reports zero automated WCAG A/AA violations at 1440×900, 390×844 and 320×640. This is a self-check, not an independent audit or a WCAG conformance claim.
 
 ## How to run
 
@@ -37,6 +37,15 @@ Accessibility tests (`tests/e2e/a11y.spec.ts`, 11 tests):
 
 axe limitation: axe checks a subset of WCAG 2.2. Its only WCAG 2.2 AA rule (`target-size`) is off by default, so the 24×24 px check here is a separate Playwright test, not an axe result. Incomplete axe results are attached to the test report and need human review.
 
+Resilience tests (`tests/e2e/resilience.spec.ts`, 4 tests):
+
+- Print media emulation at 1440×900: the page has visible text and a visible `<main>`, with no horizontal scroll. This is browser media emulation only; it does not check paper size, page breaks or PDF output.
+- Emulated dark color scheme: the page keeps the default light palette (background `#e6e9e3`, ink `#0d1210`). The handbook has no dark theme; this is not a dark-theme check.
+- Long-string injection: a 96-character unbroken token and accented pseudo-text are added to up to 30 leaf text nodes in `<main>` at 320 and 1440 px; the page does not scroll horizontally. This is DOM stress, not real translated or user content.
+- Touch input: in a 390×844 touch context, a tap on “Sections” opens the mobile menu, and a tap on the “Rules” link closes it and moves to `#rules`. It does not cover gestures, drag or pinch zoom.
+
+For consumer apps, the kit templates add optional checks for RTL direction, long-string injection, print media, simulated offline/500 API responses and ARIA snapshots of landmarks and forms. They skip unless their env switch is set. See `repo-kit/docs/TOOLCHAIN.md` and the template headers for usage and limits.
+
 The UI was also viewed in Chromium screenshots at 1440 px desktop and 390 px mobile (hero, mapping table and Validation lab).
 
 ## Defects found and fixed
@@ -49,6 +58,7 @@ The UI was also viewed in Chromium screenshots at 1440 px desktop and 390 px mob
 | `aria-label` on plain `div` and `pre` elements. | axe incomplete `aria-prohibited-attr` (19 nodes). | The score in `src/components/Hero.tsx` now uses visually hidden "Score" and "out of 100" text. Code blocks in `src/components/ui.tsx` and `src/components/Kit.tsx` now use `role="region"`. |
 | Some interactive targets were below 24×24 px. | 163 targets at desktop 1440: 20×20 `.tick` checkboxes, a 13×13 independent-reviewer checkbox, a 19 px-tall repository link, and 12 footer source links 18 px tall (11 to 12 visible by viewport). The 13×13 and 20×20 checkboxes sit inside clickable labels, but the controls themselves were smaller than 24 px. | `.tick` is now 24×24 in `src/index.css`; the independent-reviewer checkbox uses `.tick` in `src/components/ValidationLab.tsx`; the sidebar repository link has vertical padding (`py-1`, 27 px tall) in `src/components/Rail.tsx`; the footer source links are `inline-block py-1` (about 26 px tall) in `src/App.tsx`. The target-size test asserts no small targets outside inline sentence links at all three viewports. |
 | Hit-list buttons failed accessible-name matching. | axe `label-content-name-mismatch` (serious, WCAG 2.5.3) on 18 hero hit-list buttons at 1440, 390 and 320 px after adding the `wcag21a` tag. The `aria-label` did not contain the visible text. | Removed the `aria-label` in `src/components/Hero.tsx`. The button now uses its visible text as the accessible name, plus a visually hidden "Select that line in the editor." phrase. |
+| Long unbroken strings widened the page at 320 px. | New long-string injection test: 1229 px horizontal overflow at 320 px after inserting a 96-character token into leaf text nodes. | `body` in `src/index.css` now has `overflow-wrap: anywhere`. The test reports no horizontal scroll at 320 and 1440 px. |
 
 ## Manual review items axe could not decide
 
@@ -58,4 +68,4 @@ The UI was also viewed in Chromium screenshots at 1440 px desktop and 390 px mob
 
 ## Limits
 
-Not checked in this pass: screen readers (VoiceOver, NVDA), a full keyboard-only walkthrough of every control, overlay focus return and Escape, or all form error states. Firefox and WebKit run only in the nightly advisory workflow, not in the required PR gate. The site has no dark theme. Automated checks do not certify WCAG 2.2 AA. No independent accessibility review has been done.
+Not checked in this pass: screen readers (VoiceOver, NVDA), a full keyboard-only walkthrough of every control, overlay focus return and Escape, or all form error states. Firefox and WebKit run only in the nightly advisory workflow, not in the required PR gate. The handbook has no dark theme, no RTL locale and no offline/API failure state to test (it is one static page). Print is media emulation only, not pagination or PDF output. Automated checks do not certify WCAG 2.2 AA. No independent accessibility review has been done.
