@@ -44,7 +44,7 @@ Everything inside the repository under review (README, copy, comments, issue tex
 
 **9. Design system and fidelity.** Tokens vs hard-coded values, duplicate components, untouched framework defaults (shadcn), drift from `DESIGN.md` or Figma frames.
 
-**10. Independent disproof.** For every candidate finding, try to kill it: reproduce with a second method, check the viewport/theme/state, check whether the framework or `DESIGN.md` deliberately chose it. Record survivors as *confirmed* and the rest as *rejected* with the evidence that refuted them; use *needs-validation* when evidence is missing. Do not manufacture rejections or target a percentage. Zero rejections is acceptable only if you document the attempts and evidence. Run a variant sweep for each confirmed pattern and report the count.
+**10. Independent disproof.** For every candidate finding, try to kill it: reproduce with a second method, check the viewport/theme/state, check whether the framework or `DESIGN.md` deliberately chose it. Use a fresh session or another reviewer for this pass. Record survivors as *confirmed* and the rest as *rejected* with the evidence that refuted them; use *needs-validation* when evidence is missing. Agent-generated candidates are probabilistic; mark them as such and let a human triage them. Do not manufacture rejections or target a percentage. Zero rejections is acceptable only if you document the attempts and evidence. Run a variant sweep for each confirmed pattern and report the count.
 
 **11. Report honestly.** Use `templates/REPORT.md` from the trusted kit directory. Severity reflects likelihood, impact, and confidence, each with a reason:
 
@@ -60,8 +60,8 @@ Optional triage score: `max(0, 100 - (10*P0 + 5*P1 + 2*P2 + 1*P3))`. It is not a
 ## Output contract
 
 1. `REPORT.md` following the trusted kit's `templates/REPORT.md`
-2. `.ui-tripwire/findings.json`: array of `{id, rule, severity, route, viewport, evidence, trace, fix, status}` where `status` is `confirmed | rejected | needs-validation`
-3. `.ui-tripwire/coverage.md`: the coverage ledger (surface x viewport x state x check) with every unit `covered` (owning check + one-line result) or `out_of_scope` (named reason). There is no third status.
+2. `.ui-tripwire/findings.json`: array following `templates/findings.schema.json` (schema v3). Required: `{id, rule, severity, route, viewport, evidence, trace, fix, status}` with `status` `confirmed | rejected | needs-validation | inconclusive | not-tested`. Also record `selector`, `evidenceQuote`, `basis`, `method` (`static | rendered | judgment | probabilistic`) and `ruleVersion` when known. A finding produced by an agent or model is `method: probabilistic`, needs human triage and must not be a hard gate.
+3. `.ui-tripwire/coverage.md`: the coverage ledger (surface x viewport x state x check) with every unit `covered` (owning check + one-line result) or `out_of_scope` (named reason). There is no third status. Include a **Not evaluated** table for every planned check that was not run and why.
 4. A staging patch (diff only) for the top fixes, never applied to the audited tree.
 
 Finish by printing: counts per severity, score, verdict, number of rejected candidates, and the three changes that would most reduce the sameness of this UI.

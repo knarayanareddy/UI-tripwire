@@ -90,9 +90,9 @@ python3 repo-kit/scripts/ui_tripwire.py rules
 python3 repo-kit/scripts/ui_tripwire.py scan . --fail-on P1
 ```
 
-`npm test` runs the scanner, kit packaging, rule fixture and Validation Lab tests. `npm run test:e2e` builds the handbook, serves it on a local preview and runs the Playwright smoke and accessibility checks. Run `npx playwright install chromium` once first. Results and limits are in [`docs/validation/SITE-A11Y.md`](docs/validation/SITE-A11Y.md).
+`npm test` runs the scanner, kit packaging, rule fixture and Validation Lab tests. `npm run test:e2e` builds the handbook, serves it on a local preview and runs the Playwright smoke and accessibility checks on Chromium, Firefox and WebKit. `npm run test:e2e:chromium` runs Chromium only. Run `npx playwright install chromium firefox webkit` once first, or install only Chromium for the narrow run. Results and limits are in [`docs/validation/SITE-A11Y.md`](docs/validation/SITE-A11Y.md).
 
-CI runs three jobs on every push and pull request (`.github/workflows/ci.yml`): scanner and security tests on Python 3.9–3.13, app tests, typecheck and build on Node 22 and 24, and the Playwright smoke and accessibility tests on Node 22 and 24. A green run, including the browser smoke and axe checks, is not a WCAG conformance audit or an assistive-technology audit.
+CI runs three jobs on every push and pull request (`.github/workflows/ci.yml`): scanner and security tests on Python 3.9–3.13, app tests, typecheck and build on Node 22 and 24, and the Playwright smoke and accessibility tests on Chromium with Node 22 and 24. A nightly advisory workflow (`.github/workflows/cross-browser.yml`) also runs the browser tests on Firefox and WebKit; it is not a required check. A green run, including the browser smoke and axe checks, is not a WCAG conformance audit or an assistive-technology audit.
 
 The self-scan may report low-severity matches in intentionally instructional examples. The root `.uitripwireignore` documents those paths; do not use it as a blanket exception list when auditing another repository.
 

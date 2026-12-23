@@ -114,8 +114,8 @@ function TryWire() {
                   type="button"
                   onClick={() => jump(h.line)}
                   className="press block w-full px-4 py-2.5 text-left hover:bg-paper-2"
-                  aria-label={`${h.rule.severity} ${h.rule.name}, line ${h.line}. Select that line in the editor`}
                 >
+                  <span className="sr-only">Select that line in the editor. </span>
                   <span className="flex flex-wrap items-center gap-2">
                     <SevChip sev={h.rule.severity} />
                     <span className="mono text-[12px] text-ink-2">{h.rule.id}</span>

@@ -65,7 +65,7 @@ function rulesMd(): string {
     "## Detection modes",
     "",
     "- **Static:** the Python CLI compiles the rule pattern and scans supported source and style files. A match is a candidate only; inspect code and rendered behavior. Regex cannot understand a framework's full semantics, computed styles, or dynamic content.",
-    "- **Rendered:** browser-dependent checks. The catalogue describes the check; the Python CLI does not run it. Use the roadmap's browser tests, axe, measurements, and manual validation.",
+    "- **Rendered:** browser-dependent checks. The catalogue describes the check; the Python CLI does not run it. Use the roadmap's browser tests, axe, measurements, and manual validation. axe checks a subset of WCAG 2.2: its only WCAG 2.2 AA rule (target-size) is off by default, so target size needs a separate browser check. Incomplete axe results need human review. An axe pass is not a conformance audit.",
     "- **Judgment:** needs reasoned review (often screenshots, product context and task observation). Do not auto-fail a build on an opinion.",
     "",
     "The interactive handbook's paste-in scanner is a convenience for source snippets. It does not implement the CLI's repository walking, ignores, baseline, SARIF output, or all project-scoped semantics. Use the Python CLI for repo-wide scans.",

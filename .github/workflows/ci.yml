@@ -73,5 +73,5 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Install Chromium and system libraries
         run: npx playwright install --with-deps chromium
-      - name: Browser smoke and accessibility tests
-        run: npm run test:e2e
+      - name: Browser smoke and accessibility tests (Chromium)
+        run: npm run test:e2e:chromium

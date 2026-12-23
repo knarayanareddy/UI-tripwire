@@ -1,6 +1,6 @@
 # Own-site browser and accessibility check
 
-**Date:** 2026-12-19. **Scope:** the interactive handbook in `src/`. **Result:** 12 Playwright tests pass after the fixes below, and axe reports zero automated WCAG A/AA violations at 1440×900, 390×844 and 320×640. This is a self-check, not an independent audit or a WCAG conformance claim.
+**Date:** 2026-12-19, updated 2026-12-23. **Scope:** the interactive handbook in `src/`. **Result:** 16 Playwright tests pass on Chromium, Firefox and WebKit (48 runs total) on macOS after the fixes below. axe reports zero automated WCAG A/AA violations at 1440×900, 390×844 and 320×640. This is a self-check, not an independent audit or a WCAG conformance claim.
 
 ## How to run
 
@@ -10,9 +10,9 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-`npm run test:e2e` builds the app and serves `dist/` with `vite preview` on `127.0.0.1:4173`. CI runs the same command on Node 22 and 24 in the `e2e` job.
+`npm run test:e2e` builds the app and serves `dist/` with `vite preview` on `127.0.0.1:4173`. It runs all three Playwright projects: Chromium, Firefox and WebKit. The required CI `e2e` job runs Chromium on Node 22 and 24 with `npm run test:e2e:chromium`. A nightly `cross-browser` workflow runs all three browsers; it is advisory and not a required check.
 
-Tools used: Playwright 1.66.1, Chromium 161.0.8219.4, axe-core 4.14.1 through `@axe-core/playwright`. Run on macOS with Node v26.10.0 and npm 11.19.1.
+Tools used: Playwright 1.66.1, Chromium 161.0.8219.4, Firefox 162.0.1, WebKit 27.2, axe-core 4.14.1 through `@axe-core/playwright`. Run on macOS with Node v26.10.0 and npm 11.19.1. The Firefox keyboard tests are slow (about 25–55 s with tracing) and need the 90 s test timeout in `playwright.config.ts`. WebKit on macOS skips links with Tab unless Full Keyboard Access is on, so the WebKit keyboard run starts at the skip link directly.
 
 ## What the browser tests cover
 
@@ -25,13 +25,17 @@ Smoke tests (`tests/e2e/app-smoke.spec.ts`, 5 tests):
 - Validation lab exclusion validation, export, rejected malformed import and valid import round trip.
 - Validation lab legacy v1 notice, malformed saved data rejection, and preservation of the legacy record.
 
-Accessibility tests (`tests/e2e/a11y.spec.ts`, 7 tests):
+Accessibility tests (`tests/e2e/a11y.spec.ts`, 11 tests):
 
-- axe with tags `wcag2a`, `wcag2aa`, `wcag21aa` and `wcag22aa` at 1440×900, 390×844 and 320×640.
-- No page-level horizontal overflow at 390 px and 320 px.
-- Keyboard focus is visible and not obscured or offscreen for the first 40 Tab stops from the top at 1440×900, with reduced motion.
+- axe with tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` at 1440×900, 390×844 and 320×640.
+- No page-level horizontal overflow at 390 px and 320×256 (400% zoom of 1280×1024).
+- Keyboard focus is visible and not obscured or offscreen for the first 40 Tab stops from the top, with reduced motion, at all three viewports. A focus that repeats on the same element more than five times is reported as a possible trap.
+- WCAG 1.4.12 text spacing override does not cause horizontal scroll at 320 and 1440 px.
+- Forced colors mode: axe reports zero violations and the page stays usable.
 - Motion follows `prefers-reduced-motion`.
 - Interactive targets are at least 24×24 CSS px at all three viewports. Links inline in a sentence use the WCAG 2.2 target-size exception.
+
+axe limitation: axe checks a subset of WCAG 2.2. Its only WCAG 2.2 AA rule (`target-size`) is off by default, so the 24×24 px check here is a separate Playwright test, not an axe result. Incomplete axe results are attached to the test report and need human review.
 
 The UI was also viewed in Chromium screenshots at 1440 px desktop and 390 px mobile (hero, mapping table and Validation lab).
 
@@ -44,13 +48,14 @@ The UI was also viewed in Chromium screenshots at 1440 px desktop and 390 px mob
 | Page still overflowed by 301 px at 390 px after the Roadmap fix. | The portable-kit grid widened on `CodeBlock`. | Added `min-w-0` to the `CodeBlock` root in `src/components/ui.tsx`. The overflow test now reports 0 at 390 and 320. |
 | `aria-label` on plain `div` and `pre` elements. | axe incomplete `aria-prohibited-attr` (19 nodes). | The score in `src/components/Hero.tsx` now uses visually hidden "Score" and "out of 100" text. Code blocks in `src/components/ui.tsx` and `src/components/Kit.tsx` now use `role="region"`. |
 | Some interactive targets were below 24×24 px. | 163 targets at desktop 1440: 20×20 `.tick` checkboxes, a 13×13 independent-reviewer checkbox, a 19 px-tall repository link, and 12 footer source links 18 px tall (11 to 12 visible by viewport). The 13×13 and 20×20 checkboxes sit inside clickable labels, but the controls themselves were smaller than 24 px. | `.tick` is now 24×24 in `src/index.css`; the independent-reviewer checkbox uses `.tick` in `src/components/ValidationLab.tsx`; the sidebar repository link has vertical padding (`py-1`, 27 px tall) in `src/components/Rail.tsx`; the footer source links are `inline-block py-1` (about 26 px tall) in `src/App.tsx`. The target-size test asserts no small targets outside inline sentence links at all three viewports. |
+| Hit-list buttons failed accessible-name matching. | axe `label-content-name-mismatch` (serious, WCAG 2.5.3) on 18 hero hit-list buttons at 1440, 390 and 320 px after adding the `wcag21a` tag. The `aria-label` did not contain the visible text. | Removed the `aria-label` in `src/components/Hero.tsx`. The button now uses its visible text as the accessible name, plus a visually hidden "Select that line in the editor." phrase. |
 
 ## Manual review items axe could not decide
 
 - At 1440×900, axe returned no violations but 197 incomplete `color-contrast` nodes: 118 "partially obscured by another element" (mostly items in the scrollable "Try the wire" hit list or clipped areas) and 79 "contains only non-text characters" (code tokens and symbols). A separate browser calculation resolved the computed foreground and background colors for all 197 and found 0 below the WCAG AA threshold (4.5:1 for normal text, 3:1 for large text). This is a computed-color check, not an axe pass.
-- The keyboard check covers the first 40 Tab stops from the top of the page with reduced motion. It does not cover every control in the Validation Lab forms.
+- The keyboard check covers the first 40 Tab stops from the top of the page with reduced motion at each viewport. It does not cover every control in the Validation Lab forms, keyboard traps that need a full flow, or Escape handling in overlays. Dragging movements (2.5.7), consistent help (3.2.6), redundant entry (3.3.7) and accessible authentication (3.3.8) remain manual checks.
 - The reduced-motion test checks `.rise`, `.wire-draw`, `.press` and `.tick` on the page, not every transition in every open panel.
 
 ## Limits
 
-Not checked in this pass: screen readers (VoiceOver, NVDA), browser zoom and reflow at 400%, text-spacing overrides, forced-colors or high-contrast mode, a full keyboard walkthrough of every control, or all form error states. The site has no dark theme. Automated checks do not certify WCAG 2.2 AA. No independent accessibility review has been done.
+Not checked in this pass: screen readers (VoiceOver, NVDA), a full keyboard-only walkthrough of every control, overlay focus return and Escape, or all form error states. Firefox and WebKit run only in the nightly advisory workflow, not in the required PR gate. The site has no dark theme. Automated checks do not certify WCAG 2.2 AA. No independent accessibility review has been done.

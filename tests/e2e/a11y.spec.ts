@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
+// axe checks a subset of WCAG 2.2. Its only WCAG 2.2 AA rule (target-size) is off by default;
+// the custom 24px test below covers target size instead. Incomplete axe results need human review.
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const viewports = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 390, height: 844 },
@@ -35,7 +37,7 @@ for (const viewport of viewports) {
 
 test("no horizontal overflow at 320px and 390px", async ({ page }) => {
   for (const width of [390, 320]) {
-    await page.setViewportSize({ width, height: 800 });
+    await page.setViewportSize({ width, height: width === 320 ? 256 : 800 });
     await page.goto("/");
     const report = await page.evaluate(() => {
       const root = document.documentElement;
@@ -68,43 +70,106 @@ test("no horizontal overflow at 320px and 390px", async ({ page }) => {
   }
 });
 
-test("keyboard focus is visible and not obscured", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  // Reduced motion makes focus scrolling instant, so the check measures obstruction, not scroll timing.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await page.keyboard.press("Tab");
-  await expect(page.locator(":focus")).toHaveText("Skip to content");
-
-  const problems: string[] = [];
-  for (let i = 0; i < 40; i++) {
+for (const viewport of viewports) {
+  test(`keyboard focus is visible and not obscured at ${viewport.name}`, async ({ page, browserName }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    // Reduced motion makes focus scrolling instant, so the check measures obstruction, not scroll timing.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
     await page.keyboard.press("Tab");
-    const info = await page.evaluate(() => {
-      const el = document.activeElement as HTMLElement | null;
-      if (!el || el === document.body) return null;
-      const cs = getComputedStyle(el);
-      const r = el.getBoundingClientRect();
-      const left = Math.max(0, r.left);
-      const right = Math.min(window.innerWidth, r.right);
-      const topY = Math.max(0, r.top);
-      const bottom = Math.min(window.innerHeight, r.bottom);
-      const onScreen = right > left && bottom > topY;
-      const top = onScreen ? document.elementFromPoint((left + right) / 2, (topY + bottom) / 2) : null;
-      const outlined = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
-      const shadow = cs.boxShadow !== "none";
-      return {
-        name: `${el.tagName.toLowerCase()} ${el.textContent?.trim().slice(0, 30) ?? ""}`,
-        visibleIndicator: outlined || shadow,
-        obscured: !onScreen || (!!top && top !== el && !el.contains(top)),
-        offscreen: !onScreen,
-      };
+    if (browserName === "webkit") {
+      // WebKit on macOS skips links with Tab unless Full Keyboard Access is on. Start at the
+      // skip link directly so the traversal still begins at the top of the page.
+      await page.locator('a[href="#main"]').focus();
+    } else {
+      await expect(page.locator(":focus")).toHaveText("Skip to content");
+    }
+
+    const problems: string[] = [];
+    let lastFocus = "";
+    let repeatCount = 0;
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(20);
+      const info = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        if (!el || el === document.body) return null;
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        // Compute the part of the element visible inside the viewport and any scroll container.
+        let left = Math.max(0, r.left);
+        let right = Math.min(window.innerWidth, r.right);
+        let topY = Math.max(0, r.top);
+        let bottom = Math.min(window.innerHeight, r.bottom);
+        for (let a = el.parentElement; a; a = a.parentElement) {
+          const s = getComputedStyle(a);
+          if (/(auto|scroll|hidden|clip)/.test(`${s.overflow}${s.overflowX}${s.overflowY}`)) {
+            const ar = a.getBoundingClientRect();
+            left = Math.max(left, ar.left);
+            right = Math.min(right, ar.right);
+            topY = Math.max(topY, ar.top);
+            bottom = Math.min(bottom, ar.bottom);
+          }
+        }
+        const onScreen = right > left && bottom > topY;
+        const top = onScreen ? document.elementFromPoint((left + right) / 2, (topY + bottom) / 2) : null;
+        const outlined = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
+        const shadow = cs.boxShadow !== "none";
+        const all = Array.from(document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]'));
+        return {
+          key: `${el.tagName}-${all.indexOf(el)}`,
+          name: `${el.tagName.toLowerCase()} ${el.textContent?.trim().slice(0, 30) ?? ""}`,
+          visibleIndicator: outlined || shadow,
+          obscured: !onScreen || (!!top && top !== el && !el.contains(top)),
+          offscreen: !onScreen,
+        };
+      });
+      if (!info) continue;
+      // A trap keeps focus on the same element; compare the element key, not its text label.
+      if (info.key === lastFocus) repeatCount++;
+      else {
+        lastFocus = info.key;
+        repeatCount = 1;
+      }
+      if (repeatCount > 5) problems.push(`possible keyboard trap: ${info.name}`);
+      if (!info.visibleIndicator) problems.push(`no focus indicator: ${info.name}`);
+      if (info.offscreen) problems.push(`focus offscreen: ${info.name}`);
+      else if (info.obscured) problems.push(`focus obscured: ${info.name}`);
+    }
+    expect(problems).toEqual([]);
+  });
+}
+
+test("text spacing and 400% zoom reflow do not cause horizontal scroll", async ({ page }) => {
+  for (const viewport of [{ width: 320, height: 256 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.addStyleTag({
+      content:
+        "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }" +
+        "p { margin-bottom: 2em !important; }",
     });
-    if (!info) continue;
-    if (!info.visibleIndicator) problems.push(`no focus indicator: ${info.name}`);
-    if (info.offscreen) problems.push(`focus offscreen: ${info.name}`);
-    else if (info.obscured) problems.push(`focus obscured: ${info.name}`);
+    const overflow = await page.evaluate(() => {
+      const root = document.documentElement;
+      return root.scrollWidth - root.clientWidth;
+    });
+    expect(overflow, `${viewport.width}x${viewport.height} overflow`).toBeLessThanOrEqual(0);
   }
-  expect(problems).toEqual([]);
+});
+
+test("forced colors mode keeps the page usable and axe-clean", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await page.goto("/");
+  // Forced colors replaces author colors with system colors. axe's color-contrast check
+  // cannot judge those colors, so it is disabled here. Check contrast in normal mode instead.
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).disableRules(["color-contrast"]).analyze();
+  const summary = violations.map((item) => ({
+    id: item.id,
+    impact: item.impact,
+    targets: item.nodes.map((node) => node.target),
+  }));
+  expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
 });
 
 test("motion follows the user preference", async ({ page }) => {

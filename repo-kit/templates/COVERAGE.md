@@ -12,6 +12,14 @@ Final coverage status is `covered` or `out_of_scope`; use `pending` only while t
 | Unit | Check | Outcome (pass / fail / inconclusive / not_tested) | Evidence or reason |
 | --- | --- | --- | --- |
 
+## Not evaluated
+
+List every planned check that was not run and why. Do not hide a missing check as "out of scope".
+
+| Check or rule | Surface / route | Reason it was not run | Follow-up owner / date |
+| --- | --- | --- | --- |
+| UT-REN3 keyboard trap |  |  |  |
+
 ## Coverage totals
 
 - Surfaces/routes in scope: __
