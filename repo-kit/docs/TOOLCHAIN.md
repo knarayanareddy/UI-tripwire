@@ -57,6 +57,12 @@ python3 -P repo-kit/scripts/ui_tripwire.py scan /path/to/project --format json -
 
 Install Playwright in the target project, use the examples in `repo-kit/templates/playwright/`, and add axe integration for rendered checks. Define deterministic test data and routes before capturing. Follow the target project's package-manager instructions; inspect installation scripts because the project under review is untrusted.
 
+Optional rendered-state examples in `repo-kit/templates/playwright/` skip unless their env switch is set:
+
+- `resilience.spec.ts`: `UT_RTL=1` sets document direction to RTL and checks overflow; `UT_LONG_TEXT=1` injects a long unbroken token and accented pseudo-text into leaf nodes; `UT_PRINT=1` emulates print media; `UT_OFFLINE=1` reloads with failed API requests selected by `UT_API_GLOB` (default `**/api/**`) and `UT_OFFLINE_MODE=500|abort`.
+- `aria-snapshot.spec.ts`: `UT_ARIA_SNAPSHOTS=1` compares ARIA snapshots of the first present landmarks (`banner`, `navigation`, `main`, `contentinfo`) and up to three visible forms. Run once with `--update-snapshots`, review every generated `.aria.yml` file, commit it, then rerun without `--update-snapshots`.
+- Limits: DOM injection and browser emulation on the routes you list are not translation review, a paper/PDF check, a real outage or service-worker test, or an accessibility audit. ARIA snapshots record one state; they do not prove the accessibility tree is correct. Do not claim coverage for screens you did not render.
+
 ### Agent-assisted review
 
 Use the master/phase prompts with a pinned commit and explicit product brief. The agent must provide file/route, state, viewport, evidence, repro, disproof attempt, impact, and limits. Do not give a model credentials or ask it to modify the reviewed copy.
