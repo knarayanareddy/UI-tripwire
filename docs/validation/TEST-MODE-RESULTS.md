@@ -1,6 +1,6 @@
 # Validation Lab prototype smoke results
 
-**Run date:** 2026-12-14 UTC for the original prototype smoke test. **Updated:** 2026-12-22 UTC for current test counts, build size and CI details. **Purpose:** verify the local-only UI harness works; this is not evidence validating the UI Tripwire method.
+**Run date:** 2026-12-14 UTC for the original prototype smoke test. **Updated:** 2026-12-23 UTC for current test counts, build size and CI details. **Purpose:** verify the local-only UI harness works; this is not evidence validating the UI Tripwire method.
 
 ## Prototype under test
 
@@ -18,7 +18,7 @@ The refinement pathway was imported from Drive `refining-ui-ux-review-roadmap.zi
 
 ## Current CI
 
-As of 2026-12-22 UTC, `.github/workflows/ci.yml` runs on every push and pull request with three jobs:
+As of 2026-12-23 UTC, `.github/workflows/ci.yml` runs on every pull request and on pushes to `main` with three jobs:
 
 - `scanner`: Python 3.9, 3.10, 3.11, 3.12 and 3.13 on Ubuntu 24.04; runs the Python scanner and security tests.
 - `app`: Node 22 and 24; runs the kit packaging test, rule fixture tests, Validation Lab tests, typecheck and build.
