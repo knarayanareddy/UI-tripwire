@@ -8,9 +8,13 @@
 import { test, expect } from '@playwright/test';
 
 const baseURL = process.env.UT_BASE_URL;
-if (!baseURL) throw new Error('Set UT_BASE_URL to the staging app origin before running these checks.');
+// Check the base URL inside each enabled test, not at import time, so skipped opt-in tests do not fail collection.
+const requireBaseURL = () => {
+  if (!baseURL) throw new Error('Set UT_BASE_URL to the staging app origin before running these checks.');
+  return baseURL;
+};
 const routes = (process.env.UT_ROUTES ?? '/').split(',');
-const pageUrl = (route: string) => new URL(route, baseURL).toString();
+const pageUrl = (route: string) => new URL(route, requireBaseURL()).toString();
 const slugFor = (route: string) => route.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home';
 
 for (const route of routes) {
