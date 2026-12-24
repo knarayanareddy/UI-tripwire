@@ -36,6 +36,7 @@ try {
     "templates/playwright/aria-snapshot.spec.ts",
     "templates/playwright/resilience.spec.ts",
     "templates/playwright/screenshot-matrix.spec.ts",
+    "templates/playwright/visual-regression.spec.ts",
     "github/workflows/ui-tripwire.yml",
     ".uitripwireignore",
     "evidence/.gitkeep",
@@ -64,6 +65,13 @@ try {
   assert.ok(workflow.includes("/repo-kit/scripts/ui_tripwire.py"), "CI template must use the trusted source repository path");
   assert.ok(workflow.includes("--no-ignore"), "CI template must not trust ignore rules from the PR under test");
   assert.ok(scanner.includes("--no-ignore"), "portable scanner should expose the CI-safe ignore option");
+
+  const visualTemplate = await text("templates/playwright/visual-regression.spec.ts");
+  assert.ok(visualTemplate.includes("toHaveScreenshot("), "visual regression template should use toHaveScreenshot");
+  assert.ok(visualTemplate.includes("--update-snapshots"), "visual regression template should show how to write baselines");
+  assert.ok(visualTemplate.includes("snapshotPathTemplate"), "visual regression template should explain the baseline path");
+  assert.ok(/font|OS/i.test(visualTemplate) && /flake/i.test(visualTemplate), "visual regression template should state flake limits");
+  assert.ok(/not a WCAG/i.test(visualTemplate), "visual regression template must state it is not a WCAG audit");
 
   console.log(`Portable kit archive OK: ${paths.length} files, ${bytes.length} bytes`);
 } finally {
