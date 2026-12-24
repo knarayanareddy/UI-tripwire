@@ -48,6 +48,7 @@ try {
   assert.ok(!found["arrow-before-alt.tsx"].some((hit) => /UT-(A11-2|PRF1):/.test(hit)));
   assert.ok(found["comparison-before-onclick.tsx"].includes("UT-A11-3:1"));
   assert.ok(!found["gt-in-attribute.html"].some((hit) => hit.startsWith("UT-A11-2:")));
+  assert.ok(!found["unicode-before-tag.html"].some((hit) => hit.startsWith("UT-A11-2:")));
   assert.ok(found["generic-then-image.tsx"].includes("UT-A11-2:3"));
   console.log(`Engine parity OK: ${cases.length} inputs`);
 } finally {

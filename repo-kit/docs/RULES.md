@@ -37,7 +37,7 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 | `UT-TYP3` | P1 | static | a11y | Accessibility standard | Browser zoom disabled |
 | `UT-TYP4` | P3 | static | performance | Published guidance | @font-face without font-display |
 | `UT-TYP5` | P2 | judgment | typography | Author judgement | Compressed type scale |
-| `UT-TYP6` | P3 | static | type | Tool heuristic | Tracked uppercase eyebrow label |
+| `UT-TYP6` | P3 | static | typography | Tool heuristic | Tracked uppercase eyebrow label |
 | `UT-LAY1` | P3 | static | layout | Tool heuristic | Three-up equal card grid |
 | `UT-LAY2` | P3 | static | layout | Tool heuristic | Icon-in-rounded-square tile |
 | `UT-LAY3` | P3 | static | layout | Tool heuristic | Glassmorphism / backdrop blur |
@@ -207,7 +207,7 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 
 ### `UT-TYP6` Tracked uppercase eyebrow label
 
-- **Severity:** P3 Polish | **Detect:** static | **Category:** type
+- **Severity:** P3 Polish | **Detect:** static | **Category:** typography
 - **Basis:** Tool heuristic (`tool-heuristic`) — Prompt taken from a third-party design skill and rewritten here. A hit is a review prompt, not evidence of a defect.
 - **Why:** A spaced-out all-caps label above each heading is common template chrome, added whatever the subject.
 - **Fix:** Delete the label unless it carries information the heading does not.

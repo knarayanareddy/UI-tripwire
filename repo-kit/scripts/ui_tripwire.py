@@ -47,7 +47,7 @@ MAX_PER_RULE_PER_FILE = 25
 IGNORE_FILE = ".uitripwireignore"
 SCANNER_VERSION = "1.2.0"
 MAX_TAG_CHARS = 4_000
-TAG_OPEN = re.compile(r"(?<![\w)\]])<[A-Za-z]")
+TAG_OPEN = re.compile(r"(?<![A-Za-z0-9_)\]])<[A-Za-z]")
 
 
 class GuardError(Exception):

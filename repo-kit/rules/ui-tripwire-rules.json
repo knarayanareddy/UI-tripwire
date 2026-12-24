@@ -128,7 +128,7 @@
     {
      "id": "UT-TYP6",
      "name": "Tracked uppercase eyebrow label",
-     "category": "type",
+     "category": "typography",
      "severity": "P3",
      "detect": "static",
      "basis": "tool-heuristic",

@@ -2,7 +2,7 @@
 
 **Status: NOT FROZEN — DO NOT USE THE HOLD-OUT SET OR CALL RESULTS CONFIRMATORY.**
 
-**Draft revised 2026-12-19:** the earlier per-rule minima (≥30 positive hits, ≥30 negatives and ≥30 seeded instances for every rule) were infeasible across 50 static rules and conflicted with the pathway's V5.2 rule (≥15 seeded defects per build across ≥10 builds). They are replaced by corpus-level minima below. Per-rule results are still reported wherever a denominator exists. This revision is a draft and needs methods-reviewer approval.
+**Draft revised 2026-12-19:** the earlier per-rule minima (≥30 positive hits, ≥30 negatives and ≥30 seeded instances for every rule) were infeasible across 52 static rules and conflicted with the pathway's V5.2 rule (≥15 seeded defects per build across ≥10 builds). They are replaced by corpus-level minima below. Per-rule results are still reported wherever a denominator exists. This revision is a draft and needs methods-reviewer approval.
 
 This is a concrete starting proposal for V0, not an approved preregistration or a claim that the toolkit is validated. The numeric gates below are **project conventions**, not externally established standards. The methods owner and an independent reviewer must approve/revise them, then commit a frozen version before any hold-out results are collected or examined. If thresholds change after exploratory data, label the work exploratory and start a new hold-out run.
 
@@ -16,7 +16,7 @@ The development set may be used to refine rules. The hold-out set and its seeded
 
 ## 2. Frozen instrument
 
-Record immutable identifiers/hashes for the method, 75-rule catalogue, scanner, prompts, templates, browser harness, test corpus, analysis scripts and this protocol. A change to a rule, threshold, prompt, fixture or analysis after freeze is a protocol deviation; preserve the original analysis and start a new version/hold-out run as appropriate. Record environment, OS, browser/version, viewport, build commit, tool version, operator and UTC timestamps.
+Record immutable identifiers/hashes for the method, 80-rule catalogue, scanner, prompts, templates, browser harness, test corpus, analysis scripts and this protocol. A change to a rule, threshold, prompt, fixture or analysis after freeze is a protocol deviation; preserve the original analysis and start a new version/hold-out run as appropriate. Record environment, OS, browser/version, viewport, build commit, tool version, operator and UTC timestamps.
 
 ## 3. Measures and candidate gates
 
