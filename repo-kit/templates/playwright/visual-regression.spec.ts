@@ -22,6 +22,7 @@
 // UT_MAX_DIFF_PIXEL_RATIO (default 0.01) and UT_PIXEL_THRESHOLD (default 0.2) trade sensitivity for
 // flake tolerance; a threshold can hide small but real regressions. A screenshot pass is not a WCAG,
 // usability or accessibility audit, and this example does not use any hosted visual service.
+import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 
 const baseURL = process.env.UT_BASE_URL;
@@ -45,7 +46,12 @@ const viewports = [
   { name: 'narrow', width: 320, height: 640 },
   { name: 'desktop', width: 1440, height: 900 },
 ];
-const slugFor = (route: string) => route.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home';
+// Add a route hash so routes like /user/profile and /user-profile do not share one baseline.
+const slugFor = (route: string) => {
+  const readable = route.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'home';
+  const hash = createHash('sha256').update(route).digest('hex').slice(0, 8);
+  return `${readable}_${hash}`;
+};
 
 for (const route of routes) {
   for (const vp of viewports) {
