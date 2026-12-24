@@ -31,7 +31,7 @@ class RuleFixtureTests(unittest.TestCase):
         return matches[0] if len(matches) == 1 else None
 
     def test_every_static_rule_has_one_positive_and_one_negative_fixture(self) -> None:
-        self.assertEqual(50, len(self.static))
+        self.assertEqual(52, len(self.static))
         with self.subTest("no missing fixtures"):
             missing = [
                 f"{rule['id']} {kind}"

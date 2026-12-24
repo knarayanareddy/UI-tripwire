@@ -26,6 +26,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Scanner and security tests
         run: python -m unittest discover -s tests -v
+      - name: Self-scan must have no P0-P2 candidates
+        run: python repo-kit/scripts/ui_tripwire.py scan . --fail-on P2
 
   app:
     name: app (Node ${{ matrix.node-version }})
@@ -50,6 +52,8 @@ jobs:
         run: npm run test:rules
       - name: Validation Lab tests
         run: npm run test:lab
+      - name: CLI and browser engine parity
+        run: npm run test:parity
       - name: Typecheck
         run: npm run typecheck
       - name: Build

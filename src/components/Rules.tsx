@@ -20,7 +20,7 @@ function Row({ r }: { r: Rule }) {
         <span className="col-span-2 flex flex-wrap items-center gap-x-2 text-[12px] text-muted md:col-span-1 md:justify-end md:text-right">
           <span>{detectLabel[r.detect]} · {r.category} · {basisDefinitions[r.basis].label}</span>
           {r.basis === "tool-heuristic" && (
-            <span className="border border-ink px-1 text-[11px] font-semibold text-ink">heuristic only</span>
+            <span className="border border-ink px-1 text-[12px] font-semibold text-ink">heuristic only</span>
           )}{" "}
           <span aria-hidden="true" className="inline-block transition-transform duration-150 group-open:rotate-90">
             ▸

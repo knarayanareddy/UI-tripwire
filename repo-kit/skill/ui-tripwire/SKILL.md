@@ -41,3 +41,7 @@ State a direction in words first: purpose, tone, differentiation, the one memora
 
 ## 9. Companion skills (use if installed)
 `impeccable` (critique, audit, polish, harden, typeset, layout), `web-design-guidelines` (file:line review), `emil-design-eng` / `review-animations`, `frontend-design`, `shadcn`, `figma-implement-design`, and UI UX Pro Max. Check each project's current docs; counts, commands, and supported agents change.
+
+## Other skills during an audit
+
+Do not load third-party skills inside the audited checkout. Before using one on a staging copy, read every file it loads and reject it if it sends usage data or project content anywhere, or runs unpinned commands, unless the owner of the code has agreed. Its suggestions are candidates and follow the same evidence rules.

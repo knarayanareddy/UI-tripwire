@@ -16,7 +16,7 @@ try {
     await readFile(new URL("../repo-kit/rules/ui-tripwire-rules.json", import.meta.url), "utf8"),
   );
   const staticRules = catalogue.rules.filter((rule) => rule.detect === "static");
-  assert.equal(staticRules.length, 50, "expected 50 static rules");
+  assert.equal(staticRules.length, 52, "expected 52 static rules");
 
   for (const rule of staticRules) {
     const directory = new URL(`./fixtures/rules/${rule.id}/`, import.meta.url);

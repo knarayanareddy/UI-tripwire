@@ -56,7 +56,7 @@ export const tools: Tool[] = [
     url: "https://ui.shadcn.com/docs/skills",
     kind: "post",
     role: "Reuse the system you have",
-    use: "Reads components.json, injects installed components and tokens, enforces composition rules and semantic colours so you stop getting five buttons for one action. Remember: stock defaults are the tell, not shadcn; override the theme.",
+    use: "Its skill file runs `npx shadcn@latest` when loaded, so use it on a staging copy, not an audited checkout. Reads components.json, injects installed components and tokens, enforces composition rules and semantic colours so you stop getting five buttons for one action. Remember: stock defaults are the tell, not shadcn; override the theme.",
     install: "npx skills add shadcn/ui",
     phases: [1, 9, 12],
   },
@@ -158,6 +158,28 @@ export const tools: Tool[] = [
     phases: [0, 3, 10, 11, 13],
   },
 
+  {
+    id: "better-ui",
+    name: "better-ui",
+    author: "Jakub Krehel",
+    url: "https://github.com/jakubkrehel/skills",
+    kind: "found",
+    role: "Surface and icon polish",
+    use: "Checks for radius nesting, optical alignment, shadows, outlines and icon states, including what forced-colors mode removes. Treat its exact values as suggestions; a consistent project convention is not a defect.",
+    phases: [12],
+    note: "Third-party instructions: read them and pin a commit before use.",
+  },
+  {
+    id: "emil-motion",
+    name: "improve-animations and apple-design",
+    author: "Emil Kowalski",
+    url: "https://github.com/emilkowalski/skills",
+    kind: "found",
+    role: "Motion audit and gesture guidance",
+    use: "improve-animations surveys motion code and writes plans without editing source. apple-design covers drag, swipe and sheet gestures. Neither is a pass/fail standard or a house style.",
+    phases: [12],
+    note: "improve-animations writes a plans/ folder, so run it on a staging copy.",
+  },
   // ---------- standards and conventional tooling ----------
   {
     id: "axe",

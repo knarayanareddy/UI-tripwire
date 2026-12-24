@@ -45,7 +45,9 @@ SEV_WEIGHT = {"P0": 10, "P1": 5, "P2": 2, "P3": 1}
 MAX_BYTES = 1_500_000
 MAX_PER_RULE_PER_FILE = 25
 IGNORE_FILE = ".uitripwireignore"
-SCANNER_VERSION = "1.1.0"
+SCANNER_VERSION = "1.2.0"
+MAX_TAG_CHARS = 4_000
+TAG_OPEN = re.compile(r"(?<![\w)\]])<[A-Za-z]")
 
 
 class GuardError(Exception):
@@ -182,6 +184,53 @@ def exemption_unit(text: str, start: int, max_lines: int = 20) -> str:
     return text[start:end]
 
 
+def mask_tags(text: str) -> str:
+    """Hide '>' characters that do not close a tag, keeping every offset unchanged.
+
+    Tag rules use '[^>]' to mean "still inside this tag". A '>' inside a quoted
+    attribute, an arrow function or a comparison would end the tag too early.
+    Only the matching subject is masked; evidence is always read from the original.
+    A total step budget keeps this linear on hostile input.
+    Mirrored by maskTags() in src/lib/engine.ts.
+    """
+    out = list(text)
+    budget = 4 * len(text) + MAX_TAG_CHARS
+    for opening in TAG_OPEN.finditer(text):
+        if budget <= 0:
+            break
+        quote = ""
+        depth = 0
+        hidden: list[int] = []
+        start = opening.end()
+        i = start
+        for i in range(start, min(len(text), start + MAX_TAG_CHARS)):
+            ch = text[i]
+            if quote:
+                if ch == quote:
+                    quote = ""
+                elif ch == ">":
+                    hidden.append(i)
+            elif ch in "\"'" or (ch == "`" and depth > 0):
+                quote = ch
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+            elif ch == ">":
+                if depth <= 0:
+                    for index in hidden:
+                        out[index] = "\x01"
+                    break
+                before = text[i - 1]
+                after = text[i + 1 : i + 2]
+                if before == "=" or (before == " " and after in (" ", "=")):
+                    hidden.append(i)
+            elif ch == "<" and depth <= 0:
+                break
+        budget -= i - start + 1
+    return "".join(out)
+
+
 def fingerprint(rule_id: str, rel: str, snip: str, occurrence: int = 1) -> str:
     """Hash rule, path, snippet and the occurrence index within that file.
 
@@ -221,27 +270,33 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
             warnings.append(f"undecodable UTF-8 bytes replaced with U+FFFD: {rel}")
         files += 1
         ext = path.suffix.lower()
+        masked: str | None = None
         for rule in static:
             if ext not in KIND_EXT.get(rule.get("kinds", "web"), WEB_EXT):
                 continue
             scope = rule.get("scope", "file")
             unless = rule["_unless"]
+            subject = text
+            if rule["pattern"].startswith("<"):
+                if masked is None:
+                    masked = mask_tags(text)
+                subject = masked
             if scope == "project":
                 st = project_state.setdefault(rule["id"], {"first": None, "seen_unless": False})
-                if unless and unless.search(text):
+                if unless and unless.search(subject):
                     st["seen_unless"] = True
                 if st["first"] is None:
-                    m = rule["_re"].search(text)
+                    m = rule["_re"].search(subject)
                     if m:
                         st["first"] = (rel, line_of(text, m.start()), snippet(text, m.start()))
                 continue
             if unless and rule.get("unless_scope") != "file":
-                matches = [m for m in rule["_re"].finditer(text)
+                matches = [m for m in rule["_re"].finditer(subject)
                            if not unless.search(exemption_unit(text, m.start()))]
             elif unless:
-                matches = [] if unless.search(text) else list(rule["_re"].finditer(text))
+                matches = [] if unless.search(subject) else list(rule["_re"].finditer(subject))
             else:
-                matches = list(rule["_re"].finditer(text))
+                matches = list(rule["_re"].finditer(subject))
             if len(matches) > MAX_PER_RULE_PER_FILE:
                 warnings.append(f"{rule['id']}: {rel}: {len(matches)} hits, capped at {MAX_PER_RULE_PER_FILE}")
                 matches = matches[:MAX_PER_RULE_PER_FILE]

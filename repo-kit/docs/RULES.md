@@ -1,6 +1,6 @@
 # Rule catalogue
 
-Generated from `rules/ui-tripwire-rules.json`. The file has 75 rules: 50 static candidates, 9 rendered checks, and 16 judgment checks. Each entry has a stable ID, severity, detection mode, category, basis, basis note, rationale, suggested fix, and optional notes and references.
+Generated from `rules/ui-tripwire-rules.json`. The file has 80 rules: 52 static candidates, 10 rendered checks, and 18 judgment checks. Each entry has a stable ID, severity, detection mode, category, basis, basis note, rationale, suggested fix, and optional notes and references.
 
 Schema v3 has four basis values: `accessibility-standard`, `published-guidance`, `tool-heuristic` and `author-judgment`. `basis_note` states the limit of each rule's claim. Schema v2 fields remain: `applies_when`, `min_reviewers` (2) and the shared outcome vocabulary (`pass`, `fail`, `inconclusive`, `not_tested`).
 
@@ -37,6 +37,7 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 | `UT-TYP3` | P1 | static | a11y | Accessibility standard | Browser zoom disabled |
 | `UT-TYP4` | P3 | static | performance | Published guidance | @font-face without font-display |
 | `UT-TYP5` | P2 | judgment | typography | Author judgement | Compressed type scale |
+| `UT-TYP6` | P3 | static | type | Tool heuristic | Tracked uppercase eyebrow label |
 | `UT-LAY1` | P3 | static | layout | Tool heuristic | Three-up equal card grid |
 | `UT-LAY2` | P3 | static | layout | Tool heuristic | Icon-in-rounded-square tile |
 | `UT-LAY3` | P3 | static | layout | Tool heuristic | Glassmorphism / backdrop blur |
@@ -66,12 +67,15 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 | `UT-MOT5` | P3 | static | motion | Tool heuristic | Scroll listener driving UI |
 | `UT-MOT6` | P3 | static | motion | Tool heuristic | Slow UI transition |
 | `UT-MOT7` | P3 | rendered | motion | Tool heuristic | No press feedback on controls |
+| `UT-MOT8` | P2 | judgment | motion | Tool heuristic | Animation on keyboard or very frequent actions |
+| `UT-MOT9` | P3 | judgment | motion | Tool heuristic | Same entrance animation on every section |
 | `UT-CPY1` | P3 | static | copy | Tool heuristic | Buzzword filler copy |
 | `UT-CPY2` | P2 | static | copy | Tool heuristic | Placeholder content shipped |
 | `UT-CPY3` | P3 | static | sameness | Tool heuristic | Emoji used as icons |
 | `UT-CPY4` | P3 | static | copy | Tool heuristic | Generic button labels |
 | `UT-CPY5` | P2 | static | copy | Tool heuristic | Unverifiable social proof |
 | `UT-CPY6` | P3 | static | states | Tool heuristic | Generic error copy |
+| `UT-CPY7` | P3 | static | copy | Tool heuristic | Arrow appended to link or button text |
 | `UT-PRF1` | P2 | static | performance | Published guidance | Image without dimensions |
 | `UT-PRF2` | P3 | static | performance | Published guidance | Render-blocking font @import |
 | `UT-SYS1` | P3 | static | system | Tool heuristic | Inline style with hard-coded colour |
@@ -96,6 +100,7 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 | `UT-REN6` | P1 | rendered | performance | Published guidance | Core Web Vitals over budget |
 | `UT-REN7` | P2 | rendered | a11y | Accessibility standard | Heading structure broken |
 | `UT-REN8` | P2 | rendered | responsive | Accessibility standard | Text resize/spacing breaks layout |
+| `UT-REN9` | P2 | rendered | a11y | Published guidance | Edge or focus ring drawn only with box-shadow |
 | `UT-ST1` | P1 | judgment | states | Tool heuristic | Missing empty / loading / error states |
 | `UT-ST2` | P0 | judgment | states | Published guidance | Primary task dead-ends |
 | `UT-ST3` | P1 | judgment | states | Published guidance | Destructive action without confirm or undo |
@@ -199,6 +204,14 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 - **Fix:** Define a real scale with clear jumps (ratio at least 1.2); one clear focal size per screen.
 - **How to check:** List every distinct font-size in computed styles. Fewer than 5 steps or ratio below 1.2 between h1 and body = fail. The 1.2 threshold is a project convention, not a sourced WCAG value.
 - **Seen in:** uiscanner, Impeccable typeset
+
+### `UT-TYP6` Tracked uppercase eyebrow label
+
+- **Severity:** P3 Polish | **Detect:** static | **Category:** type
+- **Basis:** Tool heuristic (`tool-heuristic`) — Prompt taken from a third-party design skill and rewritten here. A hit is a review prompt, not evidence of a defect.
+- **Why:** A spaced-out all-caps label above each heading is common template chrome, added whatever the subject.
+- **Fix:** Delete the label unless it carries information the heading does not.
+- **Seen in:** Anthropic frontend-design
 
 ### `UT-LAY1` Three-up equal card grid
 
@@ -433,6 +446,24 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 - **How to check:** Playwright: mouse.down() on each button, screenshot/computed transform differs from rest state.
 - **Seen in:** Emil Kowalski
 
+### `UT-MOT8` Animation on keyboard or very frequent actions
+
+- **Severity:** P2 Minor | **Detect:** judgment | **Category:** motion
+- **Basis:** Tool heuristic (`tool-heuristic`) — Prompt taken from a third-party design skill and rewritten here. A hit is a review prompt, not evidence of a defect.
+- **Why:** Motion on a repeated action adds delay each time and makes the interface feel slow.
+- **Fix:** Respond instantly to keyboard-initiated and very frequent actions.
+- **How to check:** Use the keyboard path for the main task several times in a row.
+- **Seen in:** Emil Kowalski skills
+
+### `UT-MOT9` Same entrance animation on every section
+
+- **Severity:** P3 Polish | **Detect:** judgment | **Category:** motion
+- **Basis:** Tool heuristic (`tool-heuristic`) — Prompt taken from a third-party design skill and rewritten here. A hit is a review prompt, not evidence of a defect.
+- **Why:** A uniform fade-up on everything draws attention to nothing and reads as a default.
+- **Fix:** Keep at most one deliberate sequence; let the rest appear.
+- **How to check:** Scroll the page once and list what animates without a user action.
+- **Seen in:** Anthropic frontend-design
+
 ### `UT-CPY1` Buzzword filler copy
 
 - **Severity:** P3 Polish | **Detect:** static | **Category:** copy
@@ -480,6 +511,14 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 - **Why:** Errors should say what happened and what to do next.
 - **Fix:** Write cause + fix: 'Your API key is expired. Generate a new key in Settings.'
 - **Seen in:** Web Interface Guidelines, Impeccable clarify
+
+### `UT-CPY7` Arrow appended to link or button text
+
+- **Severity:** P3 Polish | **Detect:** static | **Category:** copy
+- **Basis:** Tool heuristic (`tool-heuristic`) — Prompt taken from a third-party design skill and rewritten here. A hit is a review prompt, not evidence of a defect.
+- **Why:** A trailing arrow on every call to action is a template habit and may be read aloud by screen readers.
+- **Fix:** Remove it, or keep it only where direction is real and mark the glyph aria-hidden.
+- **Seen in:** Anthropic frontend-design
 
 ### `UT-PRF1` Image without dimensions
 
@@ -691,6 +730,15 @@ The interactive handbook's paste-in scanner is a convenience for source snippets
 - **Fix:** Use min-height, not height; allow wrapping; test long strings.
 - **How to check:** Inject the WCAG 1.4.12 text-spacing bookmarklet CSS and zoom text 200%.
 - **Seen in:** WCAG 1.4.4, WCAG 1.4.12
+
+### `UT-REN9` Edge or focus ring drawn only with box-shadow
+
+- **Severity:** P2 Minor | **Detect:** rendered | **Category:** a11y
+- **Basis:** Published guidance (`published-guidance`) — Forced-colors mode removes box-shadow. Whether the loss fails a WCAG criterion depends on what the shadow conveyed.
+- **Why:** In forced-colors mode the indicator disappears, so controls can lose their edge or visible focus.
+- **Fix:** Keep a transparent border or outline beneath the shadow so the system colour can draw it.
+- **How to check:** Emulate forced-colors: active, tab through controls, and compare screenshots.
+- **Seen in:** Jakub Krehel better-ui, CSS Color Adjust
 
 ### `UT-ST1` Missing empty / loading / error states
 

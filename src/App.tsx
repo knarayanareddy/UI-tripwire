@@ -1,3 +1,4 @@
+import { Decisions, SkillReview } from "./components/Docs";
 import { Hero } from "./components/Hero";
 import { Kit } from "./components/Kit";
 import { Method } from "./components/Method";
@@ -85,6 +86,8 @@ export default function App() {
           <Verdict />
           <Kit />
           <ValidationLab />
+          <SkillReview />
+          <Decisions />
           <Footer />
         </div>
       </main>

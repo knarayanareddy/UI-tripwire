@@ -39,7 +39,7 @@
     },
     {
       "id": "UT-COL2", "name": "Purple-to-blue gradient", "category": "color", "severity": "P2", "detect": "static", "kinds": "all", "flags": "i",
-      "pattern": "\\bfrom-(?:indigo|violet|purple|fuchsia)-\\d{2,3}\\b[^\"'`\\n]*\\bto-(?:blue|cyan|sky|pink|purple|indigo|fuchsia|rose)-\\d{2,3}\\b|linear-gradient\\([^)]*#(?:6366f1|8b5cf6|a855f7|7c3aed|4f46e5|667eea|764ba2)",
+      "pattern": "\\bfrom-(?:indigo|violet|purple|fuchsia)-\\d{2,3}\\b[^\"'`\\n]{0,1500}\\bto-(?:blue|cyan|sky|pink|purple|indigo|fuchsia|rose)-\\d{2,3}\\b|linear-gradient\\([^)]{0,1500}#(?:6366f1|8b5cf6|a855f7|7c3aed|4f46e5|667eea|764ba2)",
       "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable, ui-ux-ai-slop-fixer, anti-ai-detection). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "The single most recognisable AI-generated tell: a violet-to-blue gradient on hero or primary button.",
       "fix": "Use a solid brand colour. If a gradient is truly needed, one restrained, same-hue gradient with a stated reason.",
@@ -126,6 +126,24 @@
       "refs": ["uiscanner", "Impeccable typeset"]
     },
     {
+     "id": "UT-TYP6",
+     "name": "Tracked uppercase eyebrow label",
+     "category": "type",
+     "severity": "P3",
+     "detect": "static",
+     "basis": "tool-heuristic",
+     "basis_note": "Prompt taken from a third-party design skill and rewritten here. A hit is a review prompt, not evidence of a defect.",
+     "applies_when": "scanned web source; line-scope pattern match",
+     "min_reviewers": 2,
+     "why": "A spaced-out all-caps label above each heading is common template chrome, added whatever the subject.",
+     "fix": "Delete the label unless it carries information the heading does not.",
+     "refs": [
+      "Anthropic frontend-design"
+     ],
+     "kinds": "web",
+     "pattern": "\\buppercase\\b[^\"'`\\n]{0,80}\\btracking-(?:wide|wider|widest)\\b|\\btracking-(?:wide|wider|widest)\\b[^\"'`\\n]{0,80}\\buppercase\\b"
+    },
+    {
       "id": "UT-LAY1", "name": "Three-up equal card grid", "category": "layout", "severity": "P3", "detect": "static", "kinds": "web",
       "pattern": "\\b(?:md|lg|xl):grid-cols-3\\b",
       "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Taste Skill, anti-ai-detection). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
@@ -135,7 +153,7 @@
     },
     {
       "id": "UT-LAY2", "name": "Icon-in-rounded-square tile", "category": "layout", "severity": "P3", "detect": "static", "kinds": "web",
-      "pattern": "\\b(?:size|h)-(?:10|11|12|14)\\b[^\"'`\\n]*\\brounded-(?:lg|xl|2xl)\\b[^\"'`\\n]*\\b(?:items-center|justify-center)\\b",
+      "pattern": "\\b(?:size|h)-(?:10|11|12|14)\\b[^\"'`\\n]{0,300}\\brounded-(?:lg|xl|2xl)\\b[^\"'`\\n]{0,300}\\b(?:items-center|justify-center)\\b",
       "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (ui-ux-ai-slop-fixer). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "A tinted rounded square holding a line icon above every heading is a template signature.",
       "fix": "Drop the tile. Use a typographic marker, a real screenshot, or nothing.",
@@ -199,7 +217,7 @@
     },
     {
       "id": "UT-A11-2", "name": "Image without alt", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "<img\\b(?![^>]*\\balt\\s*=)[^>]*>",
+      "pattern": "<img\\b(?![^>]{0,1500}\\balt\\s*=)[^>]{0,1500}>",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 1.1.1. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Missing alt fails WCAG 1.1.1. Decorative images need alt=\"\".",
       "fix": "Describe informative images; use alt=\"\" for decoration.",
@@ -207,7 +225,7 @@
     },
     {
       "id": "UT-A11-3", "name": "Click handler on non-interactive element", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "<(?:div|span|li|p|section)\\b(?![^>]*\\brole\\s*=)[^>]*\\bonClick\\s*=",
+      "pattern": "<(?:div|span|li|p|section)\\b(?![^>]{0,1500}\\brole\\s*=)[^>]{0,1500}\\bonClick\\s*=",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.1.1, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "div/span with onClick is not focusable and has no role: keyboard and screen-reader users cannot operate it.",
       "fix": "Use <button> or <a>. Semantics before ARIA.",
@@ -215,7 +233,7 @@
     },
     {
       "id": "UT-A11-4", "name": "Icon-only button without accessible name", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "<button\\b(?![^>]*\\baria-label(?:ledby)?\\s*=)[^>]*>\\s*<[A-Za-z][\\w.]*\\b[^<>]*\\/>\\s*<\\/button>",
+      "pattern": "<button\\b(?![^>]{0,1500}\\baria-label(?:ledby)?\\s*=)[^>]{0,1500}>\\s*<[A-Za-z][\\w.]*\\b[^<>]{0,1500}\\/>\\s*<\\/button>",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 4.1.2, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "A button whose only child is an icon has no name (WCAG 4.1.2).",
       "fix": "Add aria-label (describe the action, not the icon) or visually-hidden text.",
@@ -231,7 +249,7 @@
     },
     {
       "id": "UT-A11-6", "name": "Paste blocked on an input", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "\\bonPaste\\s*=\\s*\\{[^}]*preventDefault|\\bonpaste\\s*=\\s*[\"']?\\s*return\\s+false",
+      "pattern": "\\bonPaste\\s*=\\s*\\{[^}]{0,1500}preventDefault|\\bonpaste\\s*=\\s*[\"']?\\s*return\\s+false",
       "basis": "accessibility-standard", "basis_note": "WCAG 3.3.8 applies to authentication inputs (login and password). On other inputs a blocked paste is a usability prompt, not an AA failure.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Blocking paste breaks password managers. On login or password fields, it can fail WCAG 3.3.8 (Accessible Authentication).",
       "fix": "Remove the handler.",
@@ -239,7 +257,7 @@
     },
     {
       "id": "UT-A11-7", "name": "<html> without lang", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i", "scope": "file",
-      "pattern": "<html\\b", "unless": "<html[^>]*\\blang\\s*=", "unless_scope": "file",
+      "pattern": "<html\\b", "unless": "<html[^>]{0,1500}\\blang\\s*=", "unless_scope": "file",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 3.1.1. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; file-scope pattern match", "min_reviewers": 2,
       "why": "Screen readers need the page language to pronounce text (WCAG 3.1.1).",
       "fix": "Set <html lang=\"en\"> (or the real language).",
@@ -255,7 +273,7 @@
     },
     {
       "id": "UT-A11-9", "name": "Placeholder used as the only label", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "<input\\b(?![^>]*\\b(?:aria-label|aria-labelledby|id)\\s*=)[^>]*\\bplaceholder\\s*=",
+      "pattern": "<input\\b(?![^>]{0,1500}\\b(?:aria-label|aria-labelledby|id)\\s*=)[^>]{0,1500}\\bplaceholder\\s*=",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 3.3.2. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Placeholders vanish on input and are not reliable labels (WCAG 3.3.2).",
       "fix": "Add a visible <label> bound by id/htmlFor.",
@@ -295,7 +313,7 @@
     },
     {
       "id": "UT-A11-14", "name": "Autoplay video without controls", "category": "a11y", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "<video\\b(?![^>]*\\bcontrols\\b)[^>]*\\bautoplay\\b",
+      "pattern": "<video\\b(?![^>]{0,1500}\\bcontrols\\b)[^>]{0,1500}\\bautoplay\\b",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.2.2. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Moving content longer than 5s needs a pause mechanism (WCAG 2.2.2).",
       "fix": "Add controls or a visible pause button; respect reduced-motion by not autoplaying.",
@@ -319,7 +337,7 @@
     },
     {
       "id": "UT-MOT3", "name": "Looping decorative animation", "category": "motion", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
-      "pattern": "\\banimate-(?:pulse|bounce|ping)\\b|\\banimation(?:-iteration-count)?\\s*:[^;{}]*\\binfinite\\b",
+      "pattern": "\\banimate-(?:pulse|bounce|ping)\\b|\\banimation(?:-iteration-count)?\\s*:[^;{}]{0,1500}\\binfinite\\b",
       "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable, taste-skill). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Infinite pulses on badges and CTAs add noise and fail 2.2.2 when they run > 5s.",
       "fix": "Animate once, on a state change. Keep loops for true loading/live indicators.",
@@ -343,7 +361,7 @@
     },
     {
       "id": "UT-MOT6", "name": "Slow UI transition", "category": "motion", "severity": "P3", "detect": "static", "kinds": "all", "flags": "i",
-      "pattern": "\\bduration-(?:700|1000)\\b|transition[^;{}]*\\b(?:[6-9]\\d{2}|[1-9]\\d{3})ms\\b",
+      "pattern": "\\bduration-(?:700|1000)\\b|transition[^;{}]{0,1500}\\b(?:[6-9]\\d{2}|[1-9]\\d{3})ms\\b",
       "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Emil Kowalski). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned all source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "UI feedback beyond ~300ms feels laggy (modals and drawers are the exception).",
       "fix": "Cut to 150-250ms for controls and popovers.",
@@ -356,6 +374,40 @@
       "fix": "Add transform: scale(0.97) on :active, 100-160ms.",
       "how": "Playwright: mouse.down() on each button, screenshot/computed transform differs from rest state.",
       "refs": ["Emil Kowalski"]
+    },
+    {
+     "id": "UT-MOT8",
+     "name": "Animation on keyboard or very frequent actions",
+     "category": "motion",
+     "severity": "P2",
+     "detect": "judgment",
+     "basis": "tool-heuristic",
+     "basis_note": "Prompt taken from a third-party design skill and rewritten here. A hit is a review prompt, not evidence of a defect.",
+     "applies_when": "command menus, shortcuts, list navigation and other actions repeated many times a day",
+     "min_reviewers": 2,
+     "why": "Motion on a repeated action adds delay each time and makes the interface feel slow.",
+     "fix": "Respond instantly to keyboard-initiated and very frequent actions.",
+     "refs": [
+      "Emil Kowalski skills"
+     ],
+     "how": "Use the keyboard path for the main task several times in a row."
+    },
+    {
+     "id": "UT-MOT9",
+     "name": "Same entrance animation on every section",
+     "category": "motion",
+     "severity": "P3",
+     "detect": "judgment",
+     "basis": "tool-heuristic",
+     "basis_note": "Prompt taken from a third-party design skill and rewritten here. A hit is a review prompt, not evidence of a defect.",
+     "applies_when": "pages with scroll or load entrance effects",
+     "min_reviewers": 2,
+     "why": "A uniform fade-up on everything draws attention to nothing and reads as a default.",
+     "fix": "Keep at most one deliberate sequence; let the rest appear.",
+     "refs": [
+      "Anthropic frontend-design"
+     ],
+     "how": "Scroll the page once and list what animates without a user action."
     },
     {
       "id": "UT-CPY1", "name": "Buzzword filler copy", "category": "copy", "severity": "P3", "detect": "static", "kinds": "web", "flags": "i",
@@ -406,8 +458,26 @@
       "refs": ["Web Interface Guidelines", "Impeccable clarify"]
     },
     {
+     "id": "UT-CPY7",
+     "name": "Arrow appended to link or button text",
+     "category": "copy",
+     "severity": "P3",
+     "detect": "static",
+     "basis": "tool-heuristic",
+     "basis_note": "Prompt taken from a third-party design skill and rewritten here. A hit is a review prompt, not evidence of a defect.",
+     "applies_when": "scanned web source; a link or button whose text ends in an arrow",
+     "min_reviewers": 2,
+     "why": "A trailing arrow on every call to action is a template habit and may be read aloud by screen readers.",
+     "fix": "Remove it, or keep it only where direction is real and mark the glyph aria-hidden.",
+     "refs": [
+      "Anthropic frontend-design"
+     ],
+     "kinds": "web",
+     "pattern": "<(?:a|button)\\b[^>]{0,1500}>[^<>{}\\n]{1,60}(?:→|&rarr;)\\s{0,20}</(?:a|button)>"
+    },
+    {
       "id": "UT-PRF1", "name": "Image without dimensions", "category": "performance", "severity": "P2", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "<img\\b(?![^>]*\\b(?:width|height)\\s*=)[^>]*>",
+      "pattern": "<img\\b(?![^>]{0,1500}\\b(?:width|height)\\s*=)[^>]{0,1500}>",
       "basis": "published-guidance", "basis_note": "Based on published guidance (Core Web Vitals, UI UX Pro Max). A hit is a candidate; confirm it in context.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Images without reserved space cause layout shift (CLS > 0.1).",
       "fix": "Set width/height or aspect-ratio; add loading=lazy below the fold.",
@@ -423,7 +493,7 @@
     },
     {
       "id": "UT-SYS1", "name": "Inline style with hard-coded colour", "category": "system", "severity": "P3", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "style=\\{\\{[^}]*['\"]#[0-9a-f]{3,8}['\"]",
+      "pattern": "style=\\{\\{[^}]{0,1500}['\"]#[0-9a-f]{3,8}['\"]",
       "basis": "tool-heuristic", "basis_note": "Heuristic from other tools (Impeccable extract). A hit is a review prompt, not evidence of a defect.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Inline hex bypasses theming and dark mode.",
       "fix": "Use a token (CSS variable / theme class).",
@@ -596,6 +666,24 @@
       "fix": "Use min-height, not height; allow wrapping; test long strings.",
       "how": "Inject the WCAG 1.4.12 text-spacing bookmarklet CSS and zoom text 200%.",
       "refs": ["WCAG 1.4.4", "WCAG 1.4.12"]
+    },
+    {
+     "id": "UT-REN9",
+     "name": "Edge or focus ring drawn only with box-shadow",
+     "category": "a11y",
+     "severity": "P2",
+     "detect": "rendered",
+     "basis": "published-guidance",
+     "basis_note": "Forced-colors mode removes box-shadow. Whether the loss fails a WCAG criterion depends on what the shadow conveyed.",
+     "applies_when": "controls and surfaces whose boundary or focus indicator uses box-shadow (including Tailwind ring utilities)",
+     "min_reviewers": 2,
+     "why": "In forced-colors mode the indicator disappears, so controls can lose their edge or visible focus.",
+     "fix": "Keep a transparent border or outline beneath the shadow so the system colour can draw it.",
+     "refs": [
+      "Jakub Krehel better-ui",
+      "CSS Color Adjust"
+     ],
+     "how": "Emulate forced-colors: active, tab through controls, and compare screenshots."
     },
     {
       "id": "UT-ST1", "name": "Missing empty / loading / error states", "category": "states", "severity": "P1", "detect": "judgment",
