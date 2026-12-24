@@ -16,6 +16,8 @@ jobs:
       contents: read
       security-events: write
     runs-on: ubuntu-latest
+    # A crafted file can still make a regex scan slow. Fail the job instead of hanging.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@<full-commit-sha> # v4
         with:

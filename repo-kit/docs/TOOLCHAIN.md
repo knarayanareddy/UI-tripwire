@@ -85,3 +85,12 @@ Use the master/phase prompts with a pinned commit and explicit product brief. Th
 - Use synthetic data and no production credentials. Treat screenshots, reports, copied source lines, and model-generated tool output as potentially sensitive.
 - Keep all audit data local/private unless you have authorization to share it. Never put user/project secrets in public prompts or issue reports.
 - Re-check upstream install names, license, compatibility, and current maintenance before relying on any project listed above.
+
+## Optional references added after the ten-skill review
+
+Read each skill file and pin a commit before use. Run them on a staging copy. Their output is a candidate, not evidence.
+
+- [better-ui](https://github.com/jakubkrehel/skills): surface and icon polish. Source of the UT-REN9 idea.
+- [improve-animations and apple-design](https://github.com/emilkowalski/skills): motion audit and gesture guidance.
+
+Per-skill verdicts, including three that are not recommended, are in `docs/SKILL-VETTING.md` in the UI-tripwire repository.

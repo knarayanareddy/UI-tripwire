@@ -36,7 +36,7 @@ class ScannerCliTests(unittest.TestCase):
 
     def test_catalogue_has_expected_categories_and_unique_ids(self) -> None:
         rules = json.loads(RULES.read_text(encoding="utf-8"))["rules"]
-        self.assertEqual(75, len(rules))
+        self.assertEqual(80, len(rules))
         ids = [rule["id"] for rule in rules]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual({"static", "rendered", "judgment"}, {rule["detect"] for rule in rules})
@@ -236,7 +236,7 @@ class ScannerCliTests(unittest.TestCase):
         catalogue = json.loads(RULES.read_text(encoding="utf-8"))
         docs = (ROOT / "repo-kit" / "docs" / "RULES.md").read_text(encoding="utf-8")
         static = [rule for rule in catalogue["rules"] if rule["detect"] == "static"]
-        self.assertEqual(50, len(static))
+        self.assertEqual(52, len(static))
         for rule in static:
             with self.subTest(rule=rule["id"]):
                 flags = re.I if "i" in rule.get("flags", "") else 0

@@ -187,18 +187,18 @@ export const PHASES_A: Phase[] = [
     id: "V2",
     title: "Give every rule an explicit contract",
     goal: "For each rule: what evidence, what passes, what fails, when it does not apply, how many reviewers, and what it may gate.",
-    gate: "All 75 rules validate against rule schema v3, and judgment and rendered rules have been applied by someone who did not write them.",
+    gate: "All 80 rules validate against rule schema v3, and judgment and rendered rules have been applied by someone who did not write them.",
     steps: [
       step(
         "V2.1",
         "Rule schema v3",
-        "The catalogue today has a how-to-check for each of the 25 non-static rules, but not what a pass looks like.",
+        "The catalogue today has a how-to-check for each of the 28 non-static rules, but not what a pass looks like.",
         [2],
         [
           [
             "Add fields: basis (accessibility-standard, published-guidance, tool-heuristic, author-judgment), basis_note, wcag_sc[], applies_when, not_applicable_when, evidence_required[], pass_criteria, fail_criteria, inconclusive_criteria, min_reviewers, calibration_examples, severity_rationale, ci_gate.",
             "rule.schema.json plus the migrated catalogue.",
-            "All 75 rules validate.",
+            "All 80 rules validate.",
           ],
           [
             "Add a CI test that fails on any rule missing a required field. Static rules get a confirmation-protocol template.",
@@ -214,17 +214,17 @@ export const PHASES_A: Phase[] = [
       ),
       step(
         "V2.2",
-        "Write and test the 25 non-static contracts",
+        "Write and test the 28 non-static contracts",
         "Judgment and rendered rules are where reviewers diverge. The proposed contracts are on the Rules page.",
         [2],
         [
           [
-            "Adopt or revise the 16 judgment-rule contracts (evidence, pass, fail, inconclusive, N/A, reviewers).",
+            "Adopt or revise the 18 judgment-rule contracts (evidence, pass, fail, inconclusive, N/A, reviewers).",
             "Merged catalogue entries.",
             "Each has all fields and numeric thresholds flagged as convention or sourced.",
           ],
           [
-            "Adopt or revise the 9 rendered-rule contracts with WCAG success-criterion mapping and known blind spots.",
+            "Adopt or revise the 10 rendered-rule contracts with WCAG success-criterion mapping and known blind spots.",
             "Merged catalogue entries.",
             "Each rendered rule names the SC it informs and what it cannot see.",
           ],
@@ -283,9 +283,9 @@ export const PHASES_A: Phase[] = [
         [2],
         [
           [
-            "For each of the 50 static rules, list the known false-positive contexts and the confirm-in-browser step. The measured precision field is filled in V6.",
+            "For each of the 52 static rules, list the known false-positive contexts and the confirm-in-browser step. The measured precision field is filled in V6.",
             "Per-rule confirmation protocol.",
-            "All 50 rules have one, with a placeholder for measured precision.",
+            "All 52 rules have one, with a placeholder for measured precision.",
           ],
           [
             "Fix the taxonomy: the UT-A11-* prefix contains non-accessibility rules (dead links, native dialogs, viewport meta). IDs stay immutable, so make `category` authoritative and document the prefix as legacy.",
@@ -424,7 +424,7 @@ export const PHASES_A: Phase[] = [
           [
             "Define profiles (brand/marketing, content/docs, SaaS app, e-commerce, internal tool, design system, mobile web, creative/portfolio). For each, mark every rule applicable, optional or not applicable, with a reason.",
             "Profile × rule matrix.",
-            "All 75 rules have an entry for each profile.",
+            "All 80 rules have an entry for each profile.",
           ],
           [
             "Treat profiles as priority and applicability, not exemptions. Quality rules (contrast, focus, labels, reflow) apply to every profile.",

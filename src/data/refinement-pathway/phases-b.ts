@@ -86,7 +86,7 @@ export const PHASES_B: Phase[] = [
         [2, 5],
         [
           [
-            "Positive and negative fixtures for each of the 50 static rules, enforced in CI.",
+            "Positive and negative fixtures for each of the 52 static rules, enforced in CI.",
             "tests/fixtures per rule.",
             "CI fails if a rule has no positive or no negative fixture.",
           ],

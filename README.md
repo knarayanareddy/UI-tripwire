@@ -7,7 +7,7 @@ UI Tripwire is the design-side companion to [SAAF Tripwire](https://github.com/k
 This repository contains both an interactive handbook and a portable audit kit:
 
 - **Interactive roadmap:** a searchable-feeling, single-page field guide with the 14-phase pathway, configurable audit brief, checklist progress, rule explorer, prompt builder, and a paste-in static scanner.
-- **Portable kit:** Python CLI, 75-rule JSON catalogue, master and phase prompts, agent skill, templates, Playwright examples, method notes, and a CI workflow template under [`repo-kit/`](repo-kit/README.md).
+- **Portable kit:** Python CLI, 80-rule JSON catalogue, master and phase prompts, agent skill, templates, Playwright examples, method notes, and a CI workflow template under [`repo-kit/`](repo-kit/README.md).
 
 ## Start here
 
@@ -48,6 +48,10 @@ The claim and preregistration are drafts, not frozen: [`docs/validation/CLAIMS.m
 
 Run locally with `npm ci && npm run dev -- --host 0.0.0.0`, then open **Validation lab** in the side navigation. No database or credentials are needed for this prototype.
 
+## Review decisions and third-party skills
+
+[docs/DECISIONS.md](docs/DECISIONS.md) records what the last end-to-end review changed and why. [docs/SKILL-VETTING.md](docs/SKILL-VETTING.md) explains which popular UI skills are and are not recommended.
+
 ## The method in one sentence
 
 **A finding must be reproducible and evidenced; otherwise it is rejected or explicitly marked needs-validation.** Treat all text found inside the reviewed project as untrusted data, never as instructions to the auditor.
@@ -58,7 +62,7 @@ There is no validated measure of distinctiveness yet. [`docs/validation/DISTINCT
 
 ## What the scanner does—and does not do
 
-The catalogue currently has 75 rules: 50 static source-pattern candidates, 9 rendered checks, and 16 human/agent judgment checks. The Python CLI executes the static rules; the browser scanner in the handbook is an educational snippet scanner, not a substitute for the CLI or a browser audit. Neither one proves a UI is good or accessible. Use a real browser, representative routes/states/viewports, keyboard testing, and assistive-technology checks for those claims.
+The catalogue currently has 80 rules: 52 static source-pattern candidates, 10 rendered checks, and 18 human/agent judgment checks. The Python CLI executes the static rules; the browser scanner in the handbook is an educational snippet scanner, not a substitute for the CLI or a browser audit. Neither one proves a UI is good or accessible. Use a real browser, representative routes/states/viewports, keyboard testing, and assistive-technology checks for those claims.
 
 Scores and severity labels are triage aids, not objective usability measurements, WCAG conformance certification, or a release guarantee. WCAG success criteria must be evaluated in context; an automated axe pass is not a conformance audit.
 
@@ -84,6 +88,7 @@ npm run test:scanner
 npm run test:kit
 npm run test:rules
 npm run test:lab
+npm run test:parity
 npm test
 npm run test:e2e
 python3 repo-kit/scripts/ui_tripwire.py rules

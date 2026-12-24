@@ -47,30 +47,91 @@ function lineText(text: string, index: number) {
   const start = text.lastIndexOf("\n", index - 1) + 1;
   let end = text.indexOf("\n", index);
   if (end === -1) end = text.length;
-  return text.slice(start, end).trim().slice(0, 140);
+  return text.slice(start, end).trim().slice(0, 160);
 }
 
-/** Mirrors scripts/ui_tripwire.py: absence rules fire only if `unless` never matches; one hit per rule per line. */
+const MAX_TAG_CHARS = 4000;
+const MAX_PER_RULE = 25;
+
+/** Mirrors mask_tags() in the Python CLI: hide ">" that does not close a tag, keeping offsets. */
+export function maskTags(text: string): string {
+  const out = text.split("");
+  let budget = 4 * text.length + MAX_TAG_CHARS;
+  const opening = /(?<![A-Za-z0-9_)\]])<[A-Za-z]/g;
+  while (budget > 0 && opening.exec(text) !== null) {
+    let quote = "";
+    let depth = 0;
+    const hidden: number[] = [];
+    const start = opening.lastIndex;
+    const limit = Math.min(text.length, start + MAX_TAG_CHARS);
+    let i = start;
+    for (; i < limit; i++) {
+      const ch = text[i];
+      if (quote) {
+        if (ch === quote) quote = "";
+        else if (ch === ">") hidden.push(i);
+      } else if (ch === '"' || ch === "'" || (ch === "`" && depth > 0)) quote = ch;
+      else if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+      else if (ch === ">") {
+        if (depth <= 0) {
+          for (const index of hidden) out[index] = "\u0001";
+          break;
+        }
+        const before = text[i - 1];
+        const after = text[i + 1];
+        if (before === "=" || (before === " " && (after === " " || after === "="))) hidden.push(i);
+      } else if (ch === "<" && depth <= 0) break;
+    }
+    budget -= Math.min(i, limit - 1) - start + 1;
+  }
+  return out.join("");
+}
+
+/** Mirrors exemption_unit() in the Python CLI: the line of the match, or the CSS block it opens. */
+function exemptionUnit(text: string, index: number, maxLines = 20): string {
+  const start = text.lastIndexOf("\n", index - 1) + 1;
+  let end = text.indexOf("\n", start);
+  if (end === -1) end = text.length;
+  const count = (s: string, c: string) => s.split(c).length - 1;
+  for (let n = 0; n < maxLines; n++) {
+    const unit = text.slice(start, end);
+    if (count(unit, "{") <= count(unit, "}")) return unit;
+    const next = text.indexOf("\n", end + 1);
+    if (next === -1) return text.slice(start);
+    end = next;
+  }
+  return text.slice(start, end);
+}
+
+/**
+ * Mirrors the CLI's matching for a single file: `unless` is checked per match unless the rule
+ * is file- or project-scoped. Parity is enforced by tests/test-engine-parity.mjs.
+ */
 export function scanText(text: string): Hit[] {
   const hits: Hit[] = [];
+  let masked: string | null = null;
   for (const { rule, re, unless } of compiled) {
-    if (unless && unless.test(text)) continue;
+    const subject = rule.pattern?.startsWith("<") ? (masked ??= maskTags(text)) : text;
+    const wholeFile = rule.scope === "project" || rule.unless_scope === "file";
+    if (unless && wholeFile && unless.test(subject)) continue;
     re.lastIndex = 0;
     const seen = new Set<number>();
     let m: RegExpExecArray | null;
     let count = 0;
-    while ((m = re.exec(text)) !== null && count < 25) {
+    while (count < MAX_PER_RULE && (m = re.exec(subject)) !== null) {
       if (m[0] === "") {
         re.lastIndex++;
         continue;
       }
+      if (unless && !wholeFile && unless.test(exemptionUnit(text, m.index))) continue;
+      count++;
       const line = lineOf(text, m.index);
       if (!seen.has(line)) {
         seen.add(line);
         hits.push({ rule, line, evidence: lineText(text, m.index) });
-        count++;
       }
-      if (unless) break;
+      if (rule.scope === "project") break;
     }
   }
   const order: Record<Severity, number> = { P0: 0, P1: 1, P2: 2, P3: 3 };

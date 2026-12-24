@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Fixed
+
+- Scanner 1.2.0: tag rules no longer stop at a `>` inside an attribute, arrow function or spaced comparison.
+- Open-ended spans in static rules are bounded, removing quadratic scan time on unclosed tags.
+- The handbook's paste-in scanner now applies `unless` per match, like the CLI. A parity test guards this.
+- The self-scan has no P0-P2 candidates and CI enforces it.
+- Vite 7.3.8 (dev-server advisory).
+
+### Added after the ten-skill review
+
+- Rules UT-TYP6, UT-CPY7, UT-REN9, UT-MOT8, UT-MOT9 (catalogue: 80 rules).
+- `docs/SKILL-VETTING.md` and `docs/DECISIONS.md`, both shown in the handbook.
+
 ### Added
 
 - Distinctiveness measure proposal (`docs/validation/DISTINCTIVENESS.md`): a blinded real-pick test, labelled proposed with no pilot data.

@@ -13,7 +13,8 @@
     "test:kit": "node tests/test-kit-packaging.mjs",
     "test:rules": "node tests/test-rule-fixtures.mjs",
     "test:lab": "node tests/test-validation-lab.mjs",
-    "test": "npm run test:scanner && npm run test:kit && npm run test:rules && npm run test:lab",
+    "test:parity": "node tests/test-engine-parity.mjs",
+    "test": "npm run test:scanner && npm run test:kit && npm run test:rules && npm run test:lab && npm run test:parity",
     "test:e2e": "npm run build && playwright test",
     "test:e2e:chromium": "npm run build && playwright test --project=chromium"
   },
@@ -34,7 +35,7 @@
     "@vitejs/plugin-react": "5.1.1",
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vite-plugin-singlefile": "2.3.0"
   }
 }

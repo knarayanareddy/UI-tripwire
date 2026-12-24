@@ -223,5 +223,27 @@ class ScannerSecurityTests(unittest.TestCase):
         json.loads(result.stdout)
 
 
+class ScannerRuntimeTests(unittest.TestCase):
+    """Hostile input must not stall CI. The limit is generous to avoid flaking on slow runners."""
+
+    def test_unclosed_tags_and_runs_finish_quickly(self):
+        import subprocess, sys, tempfile, time
+        from pathlib import Path
+
+        scanner = Path(__file__).resolve().parents[1] / "repo-kit" / "scripts" / "ui_tripwire.py"
+        payloads = {
+            "img.html": "<img " * 40_000,
+            "brace.tsx": "<a {" * 40_000,
+            "css.css": "transition" * 20_000,
+            "html.html": "<html " * 30_000,
+        }
+        for name, payload in payloads.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                (Path(tmp) / name).write_text(payload, encoding="utf-8")
+                started = time.monotonic()
+                subprocess.run([sys.executable, str(scanner), "scan", tmp], capture_output=True, timeout=120, check=False)
+                self.assertLess(time.monotonic() - started, 30)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -37,7 +37,7 @@ test("page loads and the roadmap marks ticks as self-ticked", async ({ page }) =
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Trip the wire");
-  for (const id of ["method", "roadmap", "rules", "toolchain", "prompts", "verdict", "kit", "validation-lab"]) {
+  for (const id of ["method", "roadmap", "rules", "toolchain", "prompts", "verdict", "kit", "validation-lab", "skill-review", "decisions"]) {
     await expect(page.locator(`#${id}`)).toBeVisible();
   }
   await expect(page.locator("#roadmap")).toContainText("self-ticked and unevidenced");
@@ -60,7 +60,7 @@ test("rule catalogue shows honest basis labels and filters", async ({ page }) =>
   await page.goto("/");
 
   await page.locator("#rule-basis").selectOption("author-judgment");
-  await expect(page.locator("#rules")).toContainText("showing 11 of 75");
+  await expect(page.locator("#rules")).toContainText("showing 11 of 80");
   const firstRule = page.locator("#rules details").first();
   await firstRule.locator("summary").click();
   await expect(firstRule).toContainText("UT-TYP5");
@@ -71,11 +71,11 @@ test("rule catalogue shows honest basis labels and filters", async ({ page }) =>
   await expect(samRule).toContainText("Not a measurement");
 
   await page.locator("#rule-basis").selectOption("tool-heuristic");
-  await expect(page.locator("#rules")).toContainText("showing 36 of 75");
+  await expect(page.locator("#rules")).toContainText("showing 40 of 80");
   await expect(page.locator("#rules details").first()).toContainText("heuristic only");
 
   await page.locator("#rule-basis").selectOption("accessibility-standard");
-  await expect(page.locator("#rules")).toContainText("showing 22 of 75");
+  await expect(page.locator("#rules")).toContainText("showing 22 of 80");
 });
 
 test("validation lab derives done, failed and stale from evidence", async ({ page }) => {

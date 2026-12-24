@@ -65,7 +65,7 @@ try {
   const generatedRules = await text("docs/RULES.md");
   const committedRules = await readFile(new URL("../repo-kit/docs/RULES.md", import.meta.url), "utf8");
   assert.equal(committedRules, generatedRules, "committed repo-kit/docs/RULES.md must match the generated rules doc");
-  assert.equal(rules.rules.length, 75, "catalogue should include all rules");
+  assert.equal(rules.rules.length, 80, "catalogue should include all rules");
   assert.ok(workflow.includes("/repo-kit/scripts/ui_tripwire.py"), "CI template must use the trusted source repository path");
   assert.ok(workflow.includes("--no-ignore"), "CI template must not trust ignore rules from the PR under test");
   assert.ok(scanner.includes("--no-ignore"), "portable scanner should expose the CI-safe ignore option");
