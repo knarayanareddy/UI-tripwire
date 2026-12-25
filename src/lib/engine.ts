@@ -90,9 +90,24 @@ export function maskTags(text: string): string {
 
 /** Mirrors exemption_unit() in the Python CLI: the line of the match, or the CSS block it opens. */
 function exemptionUnit(text: string, index: number, maxLines = 20): string {
-  const start = text.lastIndexOf("\n", index - 1) + 1;
+  let start = text.lastIndexOf("\n", index - 1) + 1;
   let end = text.indexOf("\n", start);
   if (end === -1) end = text.length;
+  // a bare CSS `outline:` declaration walks back to the line that opened its block
+  if (/^\s*outline(?:-style|-width)?\s*:[^"'<>{}]*$/.test(text.slice(start, end))) {
+    let pos = start;
+    for (let n = 0; n < maxLines && pos > 0; n++) {
+      const previous = text.slice(0, pos - 1).lastIndexOf("\n") + 1;
+      const line = text.slice(previous, pos);
+      if (line.includes("}")) break;
+      pos = previous;
+      if (line.includes("{")) {
+        start = pos;
+        end = text.indexOf("\n", start);
+        break;
+      }
+    }
+  }
   const count = (s: string, c: string) => s.split(c).length - 1;
   for (let n = 0; n < maxLines; n++) {
     const unit = text.slice(start, end);

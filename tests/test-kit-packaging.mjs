@@ -37,6 +37,8 @@ try {
     "templates/lint/stylelint.config.mjs",
     "templates/lint/htmlvalidate.config.mjs",
     "templates/playwright/a11y.spec.ts",
+    "templates/playwright/focus-visible.spec.ts",
+    "templates/playwright/focus-visible.ts",
     "templates/playwright/aria-snapshot.spec.ts",
     "templates/playwright/resilience.spec.ts",
     "templates/playwright/screenshot-matrix.spec.ts",

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Scanner 1.3.0 (see docs/REVIEW-1.3.md)
+
+- UT-A11-1 no longer exempts `focus:outline-none`, `focus-visible:outline-none` or `:focus { outline: none }`. Projects may see new P1 candidates.
+- UT-A11-4 reports icon-only buttons that wrap an inline `<svg>` with child elements.
+- Crashes and malformed baseline or rules files exit 2, not 1.
+- New `--require-files` flag; the CI template passes it.
+- New rendered template `templates/playwright/focus-visible.spec.ts` (normal and forced colors).
+
 ### Fixed
 
 - Scanner 1.2.0: tag rules no longer stop at a `>` inside an attribute, arrow function or spaced comparison.

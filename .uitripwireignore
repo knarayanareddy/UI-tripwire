@@ -6,3 +6,5 @@ src/lib/engine.ts
 src/data/*.ts
 src/components/Method.tsx
 src/components/Prompts.tsx
+# Intentional: deliberately broken focus CSS used to test the rendered focus check
+tests/e2e/focus-template.spec.ts

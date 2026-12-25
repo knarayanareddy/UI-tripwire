@@ -18,6 +18,8 @@ npx playwright test tests/a11y
 ```
 Do not treat hits as defects or auto-baseline them. Review applicability and intent, then record candidates for rendered validation, disproof, or an explained rejection.
 
+Focus visibility is a rendered claim: when a browser is available, also run `templates/playwright/focus-visible.spec.ts` (normal and forced colors).
+
 ## 2. Context
 Read or create `PRODUCT.md` (who, what, constraints, anti-references) and `DESIGN.md` (tokens, type roles, motion rules, banned defaults). If they do not exist, derive a draft from the code and mark it `DRAFT`.
 

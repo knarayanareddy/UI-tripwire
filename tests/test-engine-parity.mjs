@@ -50,6 +50,12 @@ try {
   assert.ok(!found["gt-in-attribute.html"].some((hit) => hit.startsWith("UT-A11-2:")));
   assert.ok(!found["unicode-before-tag.html"].some((hit) => hit.startsWith("UT-A11-2:")));
   assert.ok(found["generic-then-image.tsx"].includes("UT-A11-2:3"));
+  assert.ok(found["focus-suppressed.tsx"].includes("UT-A11-1:1"));
+  assert.ok(!found["focus-suppressed.tsx"].includes("UT-A11-1:2"));
+  assert.ok(!found["focus-blocks.css"].includes("UT-A11-1:2"));
+  assert.ok(found["focus-blocks.css"].includes("UT-A11-1:6"));
+  assert.ok(found["svg-button.tsx"].includes("UT-A11-4:1"));
+  assert.ok(!found["svg-button.tsx"].includes("UT-A11-4:2"));
   console.log(`Engine parity OK: ${cases.length} inputs`);
 } finally {
   await server.close();
