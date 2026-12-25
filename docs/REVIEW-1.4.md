@@ -163,7 +163,7 @@ Reviewed commit 1fa818f. Before any change: `npm test`, typecheck, build and `np
 
 ## D4. Report incomplete scans, and fail on them only when asked
 
-**Decision.** A scan that skipped content never says CLEAN; it says INCOMPLETE, and JSON output has a `gaps` list. The new `--fail-on-gaps` flag exits 2. The CI template uses it.
+**Decision.** A scan that skipped content never says CLEAN; it says INCOMPLETE, including when candidates were also found, and reports unreadable directories as gaps as well as files. JSON output has a `gaps` list. The new `--fail-on-gaps` flag exits 2. The CI template uses it.
 
 **Why.** "Nothing found" and "not looked at" are different results.
 

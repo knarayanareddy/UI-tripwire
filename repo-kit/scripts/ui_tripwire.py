@@ -124,7 +124,19 @@ def walk(root: Path, ignores: list[str], warnings: list[str], gaps: list[str]):
         yield root
         return
     unlisted = 0
-    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+
+    def on_walk_error(exc: OSError) -> None:
+        name = getattr(exc, "filename", None)
+        if name:
+            try:
+                rel = Path(name).resolve().relative_to(root.resolve()).as_posix()
+            except (ValueError, OSError):
+                rel = str(name)
+        else:
+            rel = "unknown path"
+        gaps.append(f"skipped unreadable directory: {rel}")
+
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False, onerror=on_walk_error):
         kept: list[str] = []
         for name in dirnames:
             if name in SKIP_DIRS:
@@ -399,8 +411,9 @@ def render_text(findings: list[dict], files: int, header: str = "", gaps: int = 
         out.append(f"    fix: {safe_for_terminal(f['fix'])}")
     counts = {k: sum(1 for f in findings if f["severity"] == k) for k in SEV_RANK}
     score, verdict = score_and_verdict(findings)
-    if gaps and verdict.startswith("CLEAN"):
-        verdict = f"INCOMPLETE ({gaps} item(s) not scanned; see warnings)"
+    if gaps:
+        note = f"INCOMPLETE ({gaps} item(s) not scanned; see warnings)"
+        verdict = note if verdict.startswith("CLEAN") else f"{verdict} | {note}"
     out.append("")
     out.append(f"Scanned {files} files. P0 {counts['P0']} | P1 {counts['P1']} | P2 {counts['P2']} | P3 {counts['P3']}")
     out.append(f"Static triage score (candidates only): {score}/100 | verdict: {verdict}")
@@ -479,8 +492,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
     }
     if args.format == "json":
         score, verdict = score_and_verdict(findings)
-        if gaps and verdict.startswith("CLEAN"):
-            verdict = "INCOMPLETE"
+        if gaps:
+            verdict = "INCOMPLETE" if verdict.startswith("CLEAN") else f"{verdict} | INCOMPLETE"
         body = json.dumps({**meta, "files": files, "score": score, "verdict": verdict, "findings": findings,
                            "warnings": warnings, "gaps": gaps}, indent=2)
     elif args.format == "sarif":

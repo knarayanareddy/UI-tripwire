@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -51,6 +52,33 @@ class Gaps(unittest.TestCase):
 
     def test_fail_on_gaps_passes_a_complete_scan(self):
         self.assertEqual(scan({"ok.tsx": "<p>ok</p>", "logo.svg": "<svg/>"}, "--fail-on-gaps")[0], 0)
+
+    def test_findings_with_skipped_content_still_mark_incomplete(self):
+        code, report = scan({**self.big, "bad.tsx": '<img src="x">'})
+        self.assertEqual(code, 1)
+        self.assertTrue(report["findings"])
+        self.assertEqual(report["verdict"], "FIX FIRST | INCOMPLETE")
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can read mode-000 directories")
+    def test_unreadable_directory_is_a_gap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            locked = Path(tmp) / "locked"
+            locked.mkdir()
+            (locked / "page.tsx").write_text('<img src="x">', encoding="utf-8")
+            (Path(tmp) / "ok.tsx").write_text("<p>ok</p>", encoding="utf-8")
+            locked.chmod(0o000)
+            try:
+                run = subprocess.run([sys.executable, str(SCANNER), "scan", tmp, "--format", "json"],
+                                     capture_output=True, text=True, check=False)
+                report = json.loads(run.stdout)
+                self.assertEqual(report["files"], 1)
+                self.assertEqual(report["verdict"], "INCOMPLETE")
+                self.assertTrue(any("unreadable directory" in g for g in report["gaps"]), report["gaps"])
+                gated = subprocess.run([sys.executable, str(SCANNER), "scan", tmp, "--fail-on-gaps"],
+                                       capture_output=True, text=True, check=False)
+                self.assertEqual(gated.returncode, 2)
+            finally:
+                locked.chmod(0o755)
 
 
 class Patterns(unittest.TestCase):
