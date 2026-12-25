@@ -1,6 +1,7 @@
 name: cross-browser
 
-# Advisory nightly check. Firefox and WebKit results do not block pull requests.
+# Advisory nightly full cross-browser suite. Pull requests run a small Firefox and WebKit
+# smoke and axe subset in ci.yml instead.
 on:
   schedule:
     - cron: "30 3 * * *"

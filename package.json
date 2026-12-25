@@ -16,7 +16,8 @@
     "test:parity": "node tests/test-engine-parity.mjs",
     "test": "npm run test:scanner && npm run test:kit && npm run test:rules && npm run test:lab && npm run test:parity",
     "test:e2e": "npm run build && playwright test",
-    "test:e2e:chromium": "npm run build && playwright test --project=chromium"
+    "test:e2e:chromium": "npm run build && playwright test --project=chromium",
+    "test:e2e:cross-browser": "npm run build && playwright test --project=firefox --project=webkit tests/e2e/app-smoke.spec.ts tests/e2e/a11y.spec.ts --grep \"page loads and the roadmap marks ticks|axe has no WCAG A/AA violations at (desktop|mobile)\""
   },
   "dependencies": {
     "clsx": "2.1.1",

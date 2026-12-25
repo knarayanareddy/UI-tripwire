@@ -18,17 +18,18 @@ The refinement pathway was imported from Drive `refining-ui-ux-review-roadmap.zi
 
 ## Current CI
 
-As of 2026-12-25 UTC, `.github/workflows/ci.yml` runs on pull requests and on pushes to `main` only, with three jobs:
+As of 2026-12-25 UTC, `.github/workflows/ci.yml` runs on pull requests and on pushes to `main` only, with four jobs:
 
 - `scanner`: Python 3.9, 3.10, 3.11, 3.12 and 3.13 on Ubuntu 24.04; runs the Python scanner and security tests, then the self-scan with `--fail-on P2`.
 - `app`: Node 22 and 24; runs the kit packaging, rule fixture, Validation Lab and engine parity tests, typecheck and build.
 - `e2e`: Node 22 and 24; installs Chromium and system libraries, then runs the Playwright smoke, accessibility, resilience and focus-template tests on Chromium.
+- `e2e-cross-browser`: Node 22; installs Firefox and WebKit with system libraries, then runs `npm run test:e2e:cross-browser`: the page-load smoke test and axe at desktop and mobile on Firefox and WebKit.
 
 The workflow pins `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1` (v7.0.1), `actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` (v7.2.0) and `actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` (v7.1.0). All three actions run on Node 24.
 
 The latest run on `main` at commit `61240d3` was [run 51663655185](https://github.com/knarayanareddy/UI-tripwire/actions/runs/51663655185), completed on 2026-12-24 UTC. All 9 jobs passed. Branch protection on `main` requires a pull request, all 9 GitHub Actions checks, linear history and conversation resolution. Admins are bound by these rules.
 
-A nightly advisory `cross-browser` workflow runs all three browsers; it is not a required check. Its run on `main` at `61240d3` was [run 51774235067](https://github.com/knarayanareddy/UI-tripwire/actions/runs/51774235067), completed on 2026-12-25 UTC, and passed.
+A nightly advisory `cross-browser` workflow runs all three browsers; it is not a required check. Its runs on `main` at `6dbcc7b` ([run 51569384446](https://github.com/knarayanareddy/UI-tripwire/actions/runs/51569384446)), at `61240d3` ([run 51774235067](https://github.com/knarayanareddy/UI-tripwire/actions/runs/51774235067)) and at `1fa818f` ([run 51831464240](https://github.com/knarayanareddy/UI-tripwire/actions/runs/51831464240)) all passed. The run at `1fa818f` completed on 2026-12-25 UTC with 69 passed and 18 skipped in 5.7 minutes; the 18 skips are the Chromium-only focus-template tests on Firefox and WebKit.
 
 ## What this does not establish
 
