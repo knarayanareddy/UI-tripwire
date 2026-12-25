@@ -54,3 +54,9 @@ The workflow file under `repo-kit/github/workflows/` is not active in this repos
 3. Pin the audited commit and trusted guard/rules.
 4. Keep reports/screenshots private unless the owner authorizes sharing.
 5. Report actual coverage, rejections, skipped checks, and limitations. “Fixed” means reproduced as fixed in staging; merged/released is a different status.
+
+## Focus visibility and empty scans (scanner 1.3.0)
+
+Add `--require-files` in CI so a wrong path or over-broad ignore file cannot pass as clean (exit 2).
+
+To check focus indicators in a real browser, copy `templates/playwright/focus-visible.ts` and `focus-visible.spec.ts` into `tests/a11y/`, set `baseURL`, and run `FOCUS_ROUTES="/,/settings" npx playwright test tests/a11y/focus-visible.spec.ts`. It runs in normal and forced-colors mode. A hit is a candidate; a pass is not a WCAG conformance result.

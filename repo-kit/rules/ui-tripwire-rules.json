@@ -209,7 +209,7 @@
     },
     {
       "id": "UT-A11-1", "name": "Focus outline removed with no replacement", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "all", "flags": "i", "scope": "file",
-      "pattern": "\\boutline-none\\b|outline:\\s*(?:none|0)\\b", "unless": "focus-visible|focus:ring|focus:outline|focus:border|focus:shadow|:focus",
+      "pattern": "\\boutline-none\\b|outline:\\s*(?:none|0)\\b", "unless": "(?:focus|focus-visible|focus-within)\\]?:(?:ring(?!-0\\b|-offset|-transparent)|outline(?!-none|-hidden|-0\\b|-offset|-transparent)|border(?!-0\\b|-none|-transparent)|shadow(?!-none|-transparent)|underline|bg-(?!transparent))|:focus:not\\(\\s*:focus-visible\\s*\\)|:focus(?:-visible|-within)?\\b[^{}]{0,300}\\{[^{}]{0,600}?(?<![-\\w])(?:outline(?:-(?:color|style|width))?|box-shadow|border(?!-radius)(?:-[a-z]+)*|background(?:-color)?|text-decoration(?:-[a-z]+)?)\\s*:(?!\\s*(?:none\\b|0(?:px)?\\s*(?=[;}!\\n]|$)|transparent\\b|inherit\\b))(?![^;}\\n]*\\btransparent\\b)",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.4.7, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned all source or style file; file-scope pattern match", "min_reviewers": 2,
       "why": "Invisible keyboard focus fails WCAG 2.4.7 and makes the UI unusable without a mouse.",
       "fix": "Style :focus-visible with a high-contrast, unobscured ring; never remove outline without a replacement.",
@@ -233,7 +233,7 @@
     },
     {
       "id": "UT-A11-4", "name": "Icon-only button without accessible name", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "<button\\b(?![^>]{0,1500}\\baria-label(?:ledby)?\\s*=)[^>]{0,1500}>\\s*<[A-Za-z][\\w.]*\\b[^<>]{0,1500}\\/>\\s*<\\/button>",
+      "pattern": "<button\\b(?![^>]{0,1500}\\baria-label(?:ledby)?\\s*=)[^>]{0,1500}>\\s*(?:<[A-Za-z][\\w.]*\\b[^<>]{0,1500}\\/>|<svg\\b(?![^>]{0,1500}\\baria-label(?:ledby)?\\s*=)[^>]{0,1500}>(?:(?!<\\/svg>|<title\\b[^>]*>\\s*[^<\\s])[\\s\\S]){0,1500}<\\/svg>)\\s*<\\/button>",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 4.1.2, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "A button whose only child is an icon has no name (WCAG 4.1.2).",
       "fix": "Add aria-label (describe the action, not the icon) or visually-hidden text.",

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import decisions from "../../docs/DECISIONS.md?raw";
 import vetting from "../../docs/SKILL-VETTING.md?raw";
+import review13 from "../../docs/REVIEW-1.3.md?raw";
 import { SectionHead } from "./ui";
 
-/** Renders only the markdown used by the two files above: ##, paragraphs, lists, tables, code, bold, links. */
+/** Renders only the markdown used by the docs above: ##, paragraphs, lists, tables, code, bold, links. */
 function inline(text: string): ReactNode[] {
   return text.split(/(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(https:\/\/[^)\s]+\))/g).map((part, i) => {
     if (part.startsWith("`")) return <code key={i} className="mono bg-paper-3 px-1 text-[0.9em] [overflow-wrap:anywhere]">{part.slice(1, -1)}</code>;
@@ -87,6 +88,15 @@ export function Decisions() {
     <section id="decisions" aria-labelledby="decisions-title" className="py-16">
       <SectionHead id="decisions" index="10" title="Decisions" lede="What the end-to-end review found, what changed, why, what it costs and what is still open." />
       <Markdown source={decisions} />
+    </section>
+  );
+}
+
+export function SecondReview() {
+  return (
+    <section id="review-1-3" aria-labelledby="review-1-3-title" className="py-16">
+      <SectionHead id="review-1-3" index="11" title="Gate review 1.3" lede="A second end-to-end pass: two silent P1 passes, the exit-code contract, and every decision behind the fixes." />
+      <Markdown source={review13} />
     </section>
   );
 }

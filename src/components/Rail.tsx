@@ -15,6 +15,7 @@ export const NAV = [
   { id: "validation-lab", label: "Validation lab", n: "08" },
   { id: "skill-review", label: "Skill review", n: "09" },
   { id: "decisions", label: "Decisions", n: "10" },
+  { id: "review-1-3", label: "Gate review", n: "11" },
 ];
 const ids = NAV.map((n) => n.id);
 

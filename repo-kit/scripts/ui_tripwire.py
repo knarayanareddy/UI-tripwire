@@ -45,8 +45,9 @@ SEV_WEIGHT = {"P0": 10, "P1": 5, "P2": 2, "P3": 1}
 MAX_BYTES = 1_500_000
 MAX_PER_RULE_PER_FILE = 25
 IGNORE_FILE = ".uitripwireignore"
-SCANNER_VERSION = "1.2.0"
+SCANNER_VERSION = "1.3.0"
 MAX_TAG_CHARS = 4_000
+BARE_OUTLINE = re.compile(r"\s*outline(?:-style|-width)?\s*:[^\"'<>{}]*$")
 TAG_OPEN = re.compile(r"(?<![A-Za-z0-9_)\]])<[A-Za-z]")
 
 
@@ -168,12 +169,28 @@ def exemption_unit(text: str, start: int, max_lines: int = 20) -> str:
     The unit starts at the line that holds the match. If that line opens a CSS
     block that closes on a later line, the unit grows to the closing brace (at
     most max_lines lines), so `font-display` inside an `@font-face` block counts
-    for that block only.
+    for that block only. A bare CSS `outline:` declaration also walks back to
+    the line that opened its block, so the selector (`:focus-visible`) and the
+    replacement declared beside it are both visible to the exemption.
     """
     start = text.rfind("\n", 0, start) + 1
     end = text.find("\n", start)
     if end == -1:
         end = len(text)
+    if BARE_OUTLINE.match(text[start:end]):
+        pos = start
+        for _ in range(max_lines):
+            if pos == 0:
+                break
+            previous = text.rfind("\n", 0, pos - 1) + 1
+            line = text[previous:pos]
+            if "}" in line:
+                break
+            pos = previous
+            if "{" in line:
+                start = pos
+                end = text.find("\n", start)
+                break
     for _ in range(max_lines):
         if text[start:end].count("{") <= text[start:end].count("}"):
             return text[start:end]
@@ -419,6 +436,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
     findings, files, warnings = scan(root, rules, only, skip, use_ignore=not args.no_ignore)
     for warning in warnings:
         print(f"ui-tripwire warning: {safe_for_terminal(warning)}", file=sys.stderr)
+    if args.require_files and files == 0:
+        raise GuardError("no scannable files (--require-files): check the path and ignore rules")
 
     if args.write_baseline:
         Path(args.write_baseline).write_text(json.dumps(
@@ -428,7 +447,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
     if args.baseline:
         try:
             accepted = set(json.loads(Path(args.baseline).read_text(encoding="utf-8"))["fingerprints"])
-        except (OSError, ValueError, KeyError) as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             raise GuardError(f"cannot read baseline: {exc}") from exc
         findings = [f for f in findings if f["fingerprint"] not in accepted]
 
@@ -478,6 +497,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--only", help="comma-separated rule ids")
     s.add_argument("--skip", help="comma-separated rule ids")
     s.add_argument("--no-ignore", action="store_true", help="ignore no .uitripwireignore entries (recommended for CI on untrusted PRs)")
+    s.add_argument("--require-files", action="store_true", help="exit 2 when no scannable files are found (recommended for CI)")
     s.add_argument("--rules", help="path to rules json")
     s.add_argument("--output", help="write report to file")
     s.add_argument("--baseline", help="ignore findings recorded in this baseline")
@@ -493,6 +513,9 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except GuardError as exc:
         print(f"ui-tripwire guard error: {safe_for_terminal(str(exc))}", file=sys.stderr)
+        return 2
+    except Exception as exc:  # exit 1 means "findings"; a crash must never look like one
+        print(f"ui-tripwire guard error: {type(exc).__name__}: {safe_for_terminal(str(exc))}", file=sys.stderr)
         return 2
 
 

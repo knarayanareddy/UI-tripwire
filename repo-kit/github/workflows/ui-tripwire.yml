@@ -33,7 +33,7 @@ jobs:
         run: |
           python3 -P "$RUNNER_TEMP/ui-tripwire/repo-kit/scripts/ui_tripwire.py" scan . \
             --rules "$RUNNER_TEMP/ui-tripwire/repo-kit/rules/ui-tripwire-rules.json" \
-            --fail-on P1 --format sarif --output ui-tripwire.sarif --no-ignore || echo "SCAN_EXIT=$?" >> "$GITHUB_ENV"
+            --fail-on P1 --format sarif --output ui-tripwire.sarif --no-ignore --require-files || echo "SCAN_EXIT=$?" >> "$GITHUB_ENV"
 
       - name: Upload findings to code scanning
         if: always()
