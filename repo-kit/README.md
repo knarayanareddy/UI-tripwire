@@ -60,3 +60,8 @@ The workflow file under `repo-kit/github/workflows/` is not active in this repos
 Add `--require-files` in CI so a wrong path or over-broad ignore file cannot pass as clean (exit 2).
 
 To check focus indicators in a real browser, copy `templates/playwright/focus-visible.ts` and `focus-visible.spec.ts` into `tests/a11y/`, set `baseURL`, and run `FOCUS_ROUTES="/,/settings" npx playwright test tests/a11y/focus-visible.spec.ts`. It runs in normal and forced-colors mode. A hit is a candidate; a pass is not a WCAG conformance result.
+
+## Incomplete scans
+
+A scan that skipped a file or folder it should have read reports INCOMPLETE instead of CLEAN. Add `--fail-on-gaps` to exit 2 in that case. Folders named build, coverage, vendor or out are skipped only at the scan root or beside a package manifest.
+

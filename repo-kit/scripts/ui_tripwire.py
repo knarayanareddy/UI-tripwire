@@ -32,10 +32,14 @@ import sys
 from pathlib import Path
 
 SKIP_DIRS = {
-    "node_modules", ".git", "dist", "build", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache",
-    "coverage", "vendor", "out", ".output", "storybook-static", ".venv", "venv", "__pycache__",
+    "node_modules", ".git", "dist", ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache",
+    ".output", "storybook-static", ".venv", "venv", "__pycache__",
     "playwright-report", "test-results",
 }
+# These names are also ordinary source folders (a /coverage route, a components/build folder).
+# They are output only when they sit at the scan root or beside a package manifest.
+AMBIGUOUS_DIRS = {"build", "coverage", "vendor", "out"}
+MANIFESTS = ("package.json", "composer.json", "pyproject.toml", "go.mod", "Gemfile")
 SKIP_SUFFIXES = (".min.js", ".min.css", ".map", ".lock")
 WEB_EXT = {".html", ".htm", ".tsx", ".jsx", ".vue", ".svelte", ".astro", ".mdx", ".ts", ".js", ".mjs", ".php", ".erb"}
 STYLE_EXT = {".css", ".scss", ".sass", ".less"}
@@ -45,7 +49,7 @@ SEV_WEIGHT = {"P0": 10, "P1": 5, "P2": 2, "P3": 1}
 MAX_BYTES = 1_500_000
 MAX_PER_RULE_PER_FILE = 25
 IGNORE_FILE = ".uitripwireignore"
-SCANNER_VERSION = "1.3.0"
+SCANNER_VERSION = "1.4.0"
 MAX_TAG_CHARS = 4_000
 BARE_OUTLINE = re.compile(r"\s*outline(?:-style|-width)?\s*:[^\"'<>{}]*$")
 TAG_OPEN = re.compile(r"(?<![A-Za-z0-9_)\]])<[A-Za-z]")
@@ -115,7 +119,7 @@ def load_ignores(root: Path) -> list[str]:
     return [ln.strip() for ln in lines if ln.strip() and not ln.startswith("#")]
 
 
-def walk(root: Path, ignores: list[str], warnings: list[str]):
+def walk(root: Path, ignores: list[str], warnings: list[str], gaps: list[str]):
     if root.is_file():
         yield root
         return
@@ -127,8 +131,14 @@ def walk(root: Path, ignores: list[str], warnings: list[str]):
                 continue
             candidate = Path(dirpath) / name
             if candidate.is_symlink():
-                warnings.append(f"skipped symlink directory: {candidate.relative_to(root).as_posix()}")
+                gaps.append(f"skipped symlink directory: {candidate.relative_to(root).as_posix()}")
                 continue
+            if name in AMBIGUOUS_DIRS:
+                parent = Path(dirpath)
+                if parent == root or any((parent / m).is_file() for m in MANIFESTS):
+                    # reported, but not a gap: this is the expected place for generated output
+                    warnings.append(f"skipped output directory: {candidate.relative_to(root).as_posix()}")
+                    continue
             kept.append(name)
         dirnames[:] = kept
         for name in filenames:
@@ -137,10 +147,10 @@ def walk(root: Path, ignores: list[str], warnings: list[str]):
             if name.endswith(SKIP_SUFFIXES):
                 continue
             if p.is_symlink():
-                warnings.append(f"skipped symlink: {rel}")
+                gaps.append(f"skipped symlink: {rel}")
                 continue
             if not p.is_file():
-                warnings.append(f"skipped non-regular file: {rel}")
+                gaps.append(f"skipped non-regular file: {rel}")
                 continue
             if any(fnmatch.fnmatch(rel, g) for g in ignores):
                 continue
@@ -257,28 +267,31 @@ def fingerprint(rule_id: str, rel: str, snip: str, occurrence: int = 1) -> str:
     return hashlib.sha1(f"{rule_id}|{rel}|{snip}|{occurrence}".encode("utf-8")).hexdigest()[:16]
 
 
-def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_ignore: bool = True) -> tuple[list[dict], int, list[str]]:
+def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_ignore: bool = True,
+         gaps: list[str] | None = None) -> tuple[list[dict], int, list[str]]:
     static = [r for r in rules if r["detect"] == "static" and (not only or r["id"] in only) and r["id"] not in skip]
     findings: list[dict] = []
     warnings: list[str] = []
     project_state: dict[str, dict] = {}
+    # content that should have been read and was not
+    gaps = [] if gaps is None else gaps
     files = 0
     base = root if root.is_dir() else root.parent
     ignores = load_ignores(base) if use_ignore else []
-    for path in walk(root, ignores, warnings):
+    for path in walk(root, ignores, warnings, gaps):
         rel = path.relative_to(base).as_posix()
         try:
             info = path.stat()
             if not stat.S_ISREG(info.st_mode):
-                warnings.append(f"skipped non-regular file: {rel}")
+                gaps.append(f"skipped non-regular file: {rel}")
                 continue
             size = info.st_size
             if size > MAX_BYTES:
-                warnings.append(f"skipped (too large: {size} bytes > {MAX_BYTES}): {rel}")
+                gaps.append(f"skipped (too large: {size} bytes > {MAX_BYTES}): {rel}")
                 continue
             data = path.read_bytes()
         except OSError as exc:
-            warnings.append(f"skipped (unreadable): {rel}: {exc}")
+            gaps.append(f"skipped (unreadable): {rel}: {exc}")
             continue
         try:
             text = data.decode("utf-8")
@@ -345,6 +358,7 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
                 "detect": rule["detect"], "path": rel, "line": line,
                 "evidence": snip, "fix": rule.get("fix", ""), "fingerprint": fingerprint(rule["id"], rel, snip),
             })
+    warnings.extend(gaps)
     findings.sort(key=lambda f: (SEV_RANK[f["severity"]], f["rule"], f["path"], f["line"]))
     return findings, files, warnings
 
@@ -375,7 +389,7 @@ def safe_for_terminal(text: str) -> str:
     return "".join(out)
 
 
-def render_text(findings: list[dict], files: int, header: str = "") -> str:
+def render_text(findings: list[dict], files: int, header: str = "", gaps: int = 0) -> str:
     out = []
     if header:
         out.append(header)
@@ -385,6 +399,8 @@ def render_text(findings: list[dict], files: int, header: str = "") -> str:
         out.append(f"    fix: {safe_for_terminal(f['fix'])}")
     counts = {k: sum(1 for f in findings if f["severity"] == k) for k in SEV_RANK}
     score, verdict = score_and_verdict(findings)
+    if gaps and verdict.startswith("CLEAN"):
+        verdict = f"INCOMPLETE ({gaps} item(s) not scanned; see warnings)"
     out.append("")
     out.append(f"Scanned {files} files. P0 {counts['P0']} | P1 {counts['P1']} | P2 {counts['P2']} | P3 {counts['P3']}")
     out.append(f"Static triage score (candidates only): {score}/100 | verdict: {verdict}")
@@ -433,11 +449,15 @@ def cmd_scan(args: argparse.Namespace) -> int:
     rules_path = Path(args.rules) if args.rules else default_rules_path()
     rules_version, rules_sha256 = rules_metadata(rules_path)
     commit = target_commit(root)
-    findings, files, warnings = scan(root, rules, only, skip, use_ignore=not args.no_ignore)
+    gaps: list[str] = []
+    findings, files, warnings = scan(root, rules, only, skip, use_ignore=not args.no_ignore, gaps=gaps)
     for warning in warnings:
         print(f"ui-tripwire warning: {safe_for_terminal(warning)}", file=sys.stderr)
     if args.require_files and files == 0:
         raise GuardError("no scannable files (--require-files): check the path and ignore rules")
+
+    if args.fail_on_gaps and gaps:
+        raise GuardError(f"{len(gaps)} item(s) were not scanned (--fail-on-gaps)")
 
     if args.write_baseline:
         Path(args.write_baseline).write_text(json.dumps(
@@ -459,12 +479,15 @@ def cmd_scan(args: argparse.Namespace) -> int:
     }
     if args.format == "json":
         score, verdict = score_and_verdict(findings)
-        body = json.dumps({**meta, "files": files, "score": score, "verdict": verdict, "findings": findings, "warnings": warnings}, indent=2)
+        if gaps and verdict.startswith("CLEAN"):
+            verdict = "INCOMPLETE"
+        body = json.dumps({**meta, "files": files, "score": score, "verdict": verdict, "findings": findings,
+                           "warnings": warnings, "gaps": gaps}, indent=2)
     elif args.format == "sarif":
         body = render_sarif(findings, rules)
     else:
         header = f"ui-tripwire {SCANNER_VERSION} | rules v{rules_version} sha256:{rules_sha256[:12]} | target {commit or 'unknown'}"
-        body = render_text(findings, files, header)
+        body = render_text(findings, files, header, len(gaps))
     if args.output:
         Path(args.output).write_text(body, encoding="utf-8")
     else:
@@ -498,6 +521,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--skip", help="comma-separated rule ids")
     s.add_argument("--no-ignore", action="store_true", help="ignore no .uitripwireignore entries (recommended for CI on untrusted PRs)")
     s.add_argument("--require-files", action="store_true", help="exit 2 when no scannable files are found (recommended for CI)")
+    s.add_argument("--fail-on-gaps", action="store_true", help="exit 2 when content was skipped (too large, unreadable, symlink)")
     s.add_argument("--rules", help="path to rules json")
     s.add_argument("--output", help="write report to file")
     s.add_argument("--baseline", help="ignore findings recorded in this baseline")
