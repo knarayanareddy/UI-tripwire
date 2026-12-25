@@ -9,8 +9,8 @@ The refinement pathway was imported from Drive `refining-ui-ux-review-roadmap.zi
 ## Checks performed
 
 - `npm run typecheck` — passed.
-- `npm test` — passed: 38 Python scanner and security tests (including the 1.3.0 gate regressions), the portable-kit archive check (30 files, 309563 bytes), rule fixture checks (52 rules), Validation Lab logic tests (17 checks) and CLI/browser engine parity (113 inputs). Counts and sizes are at the run date and must be rerun after changes.
-- `npm run build` — passed; single-file artifact 995.50 kB (309.66 kB gzip) at this run.
+- `npm test` — passed: 38 Python scanner and security tests (including the 1.3.0 gate regressions), the portable-kit archive check (30 files, 309623 bytes), rule fixture checks (52 rules), Validation Lab logic tests (17 checks) and CLI/browser engine parity (114 inputs). Counts and sizes are at the run date and must be rerun after changes.
+- `npm run build` — passed; single-file artifact 996.16 kB (309.79 kB gzip) at this run.
 - `npm run test:e2e` — passed: 87 collected Playwright tests across Chromium, Firefox and WebKit; 69 passed and 18 skipped (9 Chromium-only focus-template tests skip in Firefox and WebKit). Chromium runs 29 tests. Playwright 1.66.1. Results and limits are in `SITE-A11Y.md`.
 - Original prototype smoke test (2026-12-14 UTC, Chromium 158.0.8127.0) against the local production preview: selected a synthetic text artifact, calculated a SHA-256 digest in-browser without uploading it, attached evidence metadata, verified `done` is blocked without passing evidence, verified reason-gated out-of-scope status, reloaded and confirmed both dispositions and the evidence digest persisted. No page errors.
 - axe-core WCAG 2.2 AA tags scoped to `#validation-lab`: zero automated violations at 320/390/1440 CSS px with V0 and an evidence form open. There was one incomplete/manual-check item at 320/390px. This is a component-scoped automated check, not a full-page accessibility audit or conformance claim.

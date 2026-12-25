@@ -32,6 +32,8 @@ class GateRegressions(unittest.TestCase):
             ("e.css", "*{outline:0} a:focus{color:red}"),
             ("f.css", "a:focus {\n  outline: none;\n  box-shadow: none;\n}"),
             ("g.css", "a:focus { outline: 0; border: 0 }"),
+            ("h.css", "a:focus {\n  outline: none;\n  box-shadow: 0 0 0 3px transparent;\n}"),
+            ("i.tsx", '<button className="outline-none focus:shadow-transparent">x</button>'),
         ):
             with self.subTest(source=source):
                 self.assertTrue(self.hits(name, source, "UT-A11-1"))
@@ -50,6 +52,12 @@ class GateRegressions(unittest.TestCase):
 
     def test_inline_svg_icon_button(self) -> None:
         self.assertTrue(self.hits("a.tsx", '<button><svg viewBox="0 0 1 1"><path d="M0 0"/></svg></button>', "UT-A11-4"))
+        for empty_title in (
+            '<button><svg><title></title><path d="M0 0"/></svg></button>',
+            '<button><svg><title>   </title><path d="M0 0"/></svg></button>',
+        ):
+            with self.subTest(source=empty_title):
+                self.assertTrue(self.hits("b.tsx", empty_title, "UT-A11-4"))
         for named in (
             '<button><svg><title>Close</title><path d="M0 0"/></svg></button>',
             '<button><svg aria-label="Close"><path d="M0 0"/></svg></button>',

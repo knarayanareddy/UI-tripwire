@@ -54,8 +54,11 @@ try {
   assert.ok(!found["focus-suppressed.tsx"].includes("UT-A11-1:2"));
   assert.ok(!found["focus-blocks.css"].includes("UT-A11-1:2"));
   assert.ok(found["focus-blocks.css"].includes("UT-A11-1:6"));
+  assert.ok(found["focus-transparent.css"].includes("UT-A11-1:2"));
   assert.ok(found["svg-button.tsx"].includes("UT-A11-4:1"));
   assert.ok(!found["svg-button.tsx"].includes("UT-A11-4:2"));
+  assert.ok(found["svg-button.tsx"].includes("UT-A11-4:3"));
+  assert.ok(found["svg-button.tsx"].includes("UT-A11-4:4"));
   console.log(`Engine parity OK: ${cases.length} inputs`);
 } finally {
   await server.close();

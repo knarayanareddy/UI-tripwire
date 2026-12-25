@@ -49,7 +49,7 @@ One candidate was rejected. maximum-scale=1.5 is reported by UT-TYP3, which firs
 
 ## E2. An exemption must show a replacement, not the word focus
 
-**Decision.** UT-A11-1 is now silenced only by a visible replacement: a focus-prefixed ring, outline, border, shadow, underline or background utility; a CSS focus block that declares a non-empty one; or the :focus:not(:focus-visible) pattern.
+**Decision.** UT-A11-1 is now silenced only by a visible replacement: a focus-prefixed ring, outline, border, shadow, underline or background utility; a CSS focus block that declares a non-empty, non-transparent one; or the :focus:not(:focus-visible) pattern.
 
 **Why.** The old exemption listed focus-visible, focus:outline and :focus. The string focus:outline-none contains focus:outline, and button:focus contains :focus, so the violation exempted itself. A P1 gate that stays green on this is worse than no gate, because people stop looking.
 
@@ -71,7 +71,7 @@ One candidate was rejected. maximum-scale=1.5 is reported by UT-TYP3, which firs
 
 ## E4. Match inline SVG buttons, and respect their names
 
-**Decision.** UT-A11-4 now matches a button whose only child is an svg with content, unless the svg has a title child or an aria-label.
+**Decision.** UT-A11-4 now matches a button whose only child is an svg with content, unless the svg has a non-empty title child or an aria-label.
 
 **Why.** Most icon libraries and hand-pasted icons render as svg with paths. The old pattern only saw self-closing children.
 
@@ -127,9 +127,9 @@ One candidate was rejected. maximum-scale=1.5 is reported by UT-TYP3, which firs
 
 **UT-A11-1, second branch.** :focus:not(:focus-visible) hides the outline for pointer focus only and leaves keyboard focus alone, so it is accepted on its own.
 
-**UT-A11-1, third branch.** A focus selector, then an opening brace, then a property that can draw an indicator, with a value that is not none, zero, transparent or inherit. Both gaps are length-bounded, as D4 requires. Zero counts as empty only when it is the whole value: the first draft treated box-shadow: 0 0 0 3px as empty because it starts with 0, and a test caught it.
+**UT-A11-1, third branch.** A focus selector, then an opening brace, then a property that can draw an indicator, with a value that is not none, zero, transparent (anywhere in the value, including a shadow color) or inherit. Both gaps are length-bounded, as D4 requires. Zero counts as empty only when it is the whole value: the first draft treated box-shadow: 0 0 0 3px as empty because it starts with 0, and a test caught it.
 
-**UT-A11-4.** A button with no aria-label, whose only child is either a self-closing element (the old behaviour) or an svg without aria-label whose content holds no title. Visible text before or after the svg stops the match.
+**UT-A11-4.** A button with no aria-label, whose only child is either a self-closing element (the old behaviour) or an svg without aria-label whose content holds no non-empty title. Visible text before or after the svg stops the match.
 
 ## How to adopt
 
