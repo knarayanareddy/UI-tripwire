@@ -1,6 +1,6 @@
 # Own-site browser and accessibility check
 
-**Date:** 2026-12-19, updated 2026-12-23. **Scope:** the interactive handbook in `src/`. **Result:** 20 Playwright tests pass on Chromium, Firefox and WebKit (60 runs total) on macOS after the fixes below. axe reports zero automated WCAG A/AA violations at 1440×900, 390×844 and 320×640. This is a self-check, not an independent audit or a WCAG conformance claim.
+**Date:** 2026-12-19, updated 2026-12-25. **Scope:** the interactive handbook in `src/`. **Result:** 69 Playwright tests pass and 18 skip across Chromium, Firefox and WebKit (87 collected on macOS after the fixes below). Chromium runs 29 tests; Firefox and WebKit run the 20 smoke, accessibility and resilience tests and skip the 9 Chromium-only focus-template tests. axe reports zero automated WCAG A/AA violations at 1440×900, 390×844 and 320×640. This is a self-check, not an independent audit or a WCAG conformance claim.
 
 ## How to run
 
@@ -68,4 +68,4 @@ The UI was also viewed in Chromium screenshots at 1440 px desktop and 390 px mob
 
 ## Limits
 
-Not checked in this pass: screen readers (VoiceOver, NVDA), a full keyboard-only walkthrough of every control, overlay focus return and Escape, or all form error states. Firefox and WebKit run only in the nightly advisory workflow, not in the required PR gate. The handbook has no dark theme, no RTL locale and no offline/API failure state to test (it is one static page). Print is media emulation only, not pagination or PDF output. Automated checks do not certify WCAG 2.2 AA. No independent accessibility review has been done.
+The focus-template checks read only the focused element, not pseudo-elements, parents or siblings, and do not measure contrast, size or obscuring; they were verified on Chromium only. Not checked in this pass: screen readers (VoiceOver, NVDA), a full keyboard-only walkthrough of every control, overlay focus return and Escape, or all form error states. Firefox and WebKit run only in the nightly advisory workflow, not in the required PR gate. The handbook has no dark theme, no RTL locale and no offline/API failure state to test (it is one static page). Print is media emulation only, not pagination or PDF output. Automated checks do not certify WCAG 2.2 AA. No independent accessibility review has been done.
