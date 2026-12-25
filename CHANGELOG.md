@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0
+
+- Fixed: source folders named build, coverage, vendor or out were silently skipped.
+- Fixed: scans that skipped content now report INCOMPLETE; new `--fail-on-gaps` flag, used by the CI template.
+- UT-A11-1 now matches `outline-0` and `focus:outline-hidden`; UT-A11-3 reads Vue, Angular and Svelte click syntax; UT-A11-2 accepts Svelte `{alt}`.
+- Upgrade: review new candidates and refresh your baseline. See docs/REVIEW-1.4.md.
+
 ## Unreleased
 
 ### Scanner 1.3.0 (see docs/REVIEW-1.3.md)

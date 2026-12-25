@@ -1,4 +1,4 @@
-import { Decisions, SecondReview, SkillReview } from "./components/Docs";
+import { Decisions, SecondReview, SkillReview, ThirdReview } from "./components/Docs";
 import { Hero } from "./components/Hero";
 import { Kit } from "./components/Kit";
 import { Method } from "./components/Method";
@@ -89,6 +89,7 @@ export default function App() {
           <SkillReview />
           <Decisions />
           <SecondReview />
+          <ThirdReview />
           <Footer />
         </div>
       </main>

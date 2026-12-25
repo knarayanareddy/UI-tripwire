@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import decisions from "../../docs/DECISIONS.md?raw";
 import vetting from "../../docs/SKILL-VETTING.md?raw";
+import review14 from "../../docs/REVIEW-1.4.md?raw";
 import review13 from "../../docs/REVIEW-1.3.md?raw";
 import { SectionHead } from "./ui";
 
@@ -97,6 +98,15 @@ export function SecondReview() {
     <section id="review-1-3" aria-labelledby="review-1-3-title" className="py-16">
       <SectionHead id="review-1-3" index="11" title="Gate review 1.3" lede="A second end-to-end pass: two silent P1 passes, the exit-code contract, and every decision behind the fixes." />
       <Markdown source={review13} />
+    </section>
+  );
+}
+
+export function ThirdReview() {
+  return (
+    <section id="review-1-4" aria-labelledby="review-1-4-title" className="py-16">
+      <SectionHead id="review-1-4" index="12" title="Review 1.4" lede="The ten skills re-checked, five scanner defects fixed, and the reasoning and cost of every decision." />
+      <Markdown source={review14} />
     </section>
   );
 }

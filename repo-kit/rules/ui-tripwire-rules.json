@@ -209,7 +209,7 @@
     },
     {
       "id": "UT-A11-1", "name": "Focus outline removed with no replacement", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "all", "flags": "i", "scope": "file",
-      "pattern": "\\boutline-none\\b|outline:\\s*(?:none|0)\\b", "unless": "(?:focus|focus-visible|focus-within)\\]?:(?:ring(?!-0\\b|-offset|-transparent)|outline(?!-none|-hidden|-0\\b|-offset|-transparent)|border(?!-0\\b|-none|-transparent)|shadow(?!-none|-transparent)|underline|bg-(?!transparent))|:focus:not\\(\\s*:focus-visible\\s*\\)|:focus(?:-visible|-within)?\\b[^{}]{0,300}\\{[^{}]{0,600}?(?<![-\\w])(?:outline(?:-(?:color|style|width))?|box-shadow|border(?!-radius)(?:-[a-z]+)*|background(?:-color)?|text-decoration(?:-[a-z]+)?)\\s*:(?!\\s*(?:none\\b|0(?:px)?\\s*(?=[;}!\\n]|$)|transparent\\b|inherit\\b))(?![^;}\\n]*\\btransparent\\b)",
+      "pattern": "\\boutline-(?:none|0)\\b|\\bfocus(?:-visible)?:outline-hidden\\b|outline:\\s*(?:none|0)\\b", "unless": "(?:focus|focus-visible|focus-within)\\]?:(?:ring(?!-0\\b|-offset|-transparent)|outline(?!-none|-hidden|-0\\b|-offset|-transparent)|border(?!-0\\b|-none|-transparent)|shadow(?!-none|-transparent)|underline|bg-(?!transparent))|:focus:not\\(\\s*:focus-visible\\s*\\)|:focus(?:-visible|-within)?\\b[^{}]{0,300}\\{[^{}]{0,600}?(?<![-\\w])(?:outline(?:-(?:color|style|width))?|box-shadow|border(?!-radius)(?:-[a-z]+)*|background(?:-color)?|text-decoration(?:-[a-z]+)?)\\s*:(?!\\s*(?:none\\b|0(?:px)?\\s*(?=[;}!\\n]|$)|transparent\\b|inherit\\b))(?![^;}\\n]*\\btransparent\\b)|data-(?:\\[(?:highlighted|selected|focus)[^\\]]{0,40}\\]|highlighted|selected|focus):bg-(?!transparent)",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.4.7, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned all source or style file; file-scope pattern match", "min_reviewers": 2,
       "why": "Invisible keyboard focus fails WCAG 2.4.7 and makes the UI unusable without a mouse.",
       "fix": "Style :focus-visible with a high-contrast, unobscured ring; never remove outline without a replacement.",
@@ -217,7 +217,7 @@
     },
     {
       "id": "UT-A11-2", "name": "Image without alt", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "<img\\b(?![^>]{0,1500}\\balt\\s*=)[^>]{0,1500}>",
+      "pattern": "<img\\b(?![^>]{0,1500}(?:\\balt\\s*=|\\s\\{\\s*alt\\s*\\}))[^>]{0,1500}>",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 1.1.1. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "Missing alt fails WCAG 1.1.1. Decorative images need alt=\"\".",
       "fix": "Describe informative images; use alt=\"\" for decoration.",
@@ -225,7 +225,7 @@
     },
     {
       "id": "UT-A11-3", "name": "Click handler on non-interactive element", "category": "a11y", "severity": "P1", "detect": "static", "kinds": "web", "flags": "i",
-      "pattern": "<(?:div|span|li|p|section)\\b(?![^>]{0,1500}\\brole\\s*=)[^>]{0,1500}\\bonClick\\s*=",
+      "pattern": "<(?:div|span|li|p|section)\\b(?![^>]{0,1500}\\brole\\s*=)[^>]{0,1500}(?:\\bonClick|\\bon:click(?:\\|\\w+)*|\\s@click(?:\\.\\w+)*|\\sv-on:click(?:\\.\\w+)*|\\s\\(click\\))\\s*=",
       "basis": "accessibility-standard", "basis_note": "Cites WCAG 2.1.1, Web Interface Guidelines. A hit is a candidate; confirm the failure in the rendered UI before scoring.", "applies_when": "scanned web source or style file; line-scope pattern match", "min_reviewers": 2,
       "why": "div/span with onClick is not focusable and has no role: keyboard and screen-reader users cannot operate it.",
       "fix": "Use <button> or <a>. Semantics before ARIA.",

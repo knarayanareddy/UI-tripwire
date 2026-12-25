@@ -92,3 +92,7 @@ It prescribes three fixed `box-shadow` stacks as arbitrary Tailwind values.
 3. Check for a licence and pin the commit you reviewed.
 4. Run it on a staging copy, never on the audited checkout.
 5. Treat its output as candidates. The evidence rules in METHOD.md still apply.
+
+## Re-check for 1.4.0
+
+The verdicts above were re-checked and none changed. Commits, and what was sampled from the post's video, are recorded in REVIEW-1.4.md.

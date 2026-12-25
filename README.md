@@ -50,7 +50,7 @@ Run locally with `npm ci && npm run dev -- --host 0.0.0.0`, then open **Validati
 
 ## Review decisions and third-party skills
 
-[docs/REVIEW-1.3.md](docs/REVIEW-1.3.md) records the latest gate review and its decisions. [docs/DECISIONS.md](docs/DECISIONS.md) records what the last end-to-end review changed and why. [docs/SKILL-VETTING.md](docs/SKILL-VETTING.md) explains which popular UI skills are and are not recommended.
+[docs/REVIEW-1.4.md](docs/REVIEW-1.4.md) records the newest review, including a re-check of ten third-party skills. [docs/REVIEW-1.3.md](docs/REVIEW-1.3.md) records the latest gate review and its decisions. [docs/DECISIONS.md](docs/DECISIONS.md) records what the last end-to-end review changed and why. [docs/SKILL-VETTING.md](docs/SKILL-VETTING.md) explains which popular UI skills are and are not recommended.
 
 ## The method in one sentence
 
