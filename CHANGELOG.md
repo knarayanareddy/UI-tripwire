@@ -26,6 +26,7 @@
 
 ### Added
 
+- Required pull request CI runs a small Firefox and WebKit subset (`npm run test:e2e:cross-browser`): the page-load smoke test and axe at desktop and mobile. The nightly `cross-browser` workflow still runs the full suite.
 - Distinctiveness measure proposal (`docs/validation/DISTINCTIVENESS.md`): a blinded real-pick test, labelled proposed with no pilot data.
 - Positive and negative fixture for each of the 50 static rules under `tests/fixtures/rules/`, checked by the Python scanner and the browser engine.
 - Scanner security tests (`tests/test_scanner_security.py`): symlinks and loops, named pipes, non-regular targets, size-limit boundary, unreadable and non-UTF-8 ignore files, unreadable source files, hostile names and content, regex slowdown guard.

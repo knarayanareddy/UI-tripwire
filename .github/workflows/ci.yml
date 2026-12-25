@@ -80,3 +80,21 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser smoke and accessibility tests (Chromium)
         run: npm run test:e2e:chromium
+
+  e2e-cross-browser:
+    name: e2e-cross-browser (Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install dependencies without running scripts
+        run: npm ci --ignore-scripts
+      - name: Install Firefox and WebKit with system libraries
+        run: npx playwright install --with-deps firefox webkit
+      - name: Cross-browser smoke and axe subset (Firefox and WebKit)
+        run: npm run test:e2e:cross-browser
