@@ -63,5 +63,5 @@ To check focus indicators in a real browser, copy `templates/playwright/focus-vi
 
 ## Incomplete scans
 
-A scan that skipped a file or folder it should have read reports INCOMPLETE instead of CLEAN. Add `--fail-on-gaps` to exit 2 in that case. Folders named build, coverage, vendor or out are skipped only at the scan root or beside a package manifest.
+A scan that skipped a file or folder it should have read reports INCOMPLETE instead of CLEAN. Add `--fail-on-gaps` to exit 2 in that case. Folders named build, coverage, vendor or out are skipped only at the scan root or beside a package manifest. Files with more than 10,000 tag openings are skipped as a gap. A scan stops with exit 2 after 120 seconds by default (`--max-seconds`, 0 disables). Output and baseline writes refuse symlinks.
 

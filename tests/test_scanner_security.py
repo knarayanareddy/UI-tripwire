@@ -194,6 +194,69 @@ class ScannerSecurityTests(unittest.TestCase):
         self.assertEqual("2.1.0", sarif["version"])
         self.assertTrue(sarif["runs"][0]["results"])
 
+    def test_c1_and_bidi_characters_are_escaped(self) -> None:
+        scanner = load_scanner()
+        self.assertEqual("a\\x9b31m\\u202eb", scanner.safe_for_terminal("a\u009b31m\u202eb"))
+        self.assertEqual("x\\u2066y\\u2069z", scanner.safe_for_terminal("x\u2066y\u2069z"))
+        hostile = "bad\u009b31m\u202e.html"
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / hostile).write_text('<img src="x">\n', encoding="utf-8")
+            result = self.run_cli("scan", tmp, "--format", "text", "--fail-on", "P1")
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn("\\x9b", result.stdout)
+        self.assertIn("\\u202e", result.stdout)
+        self.assertNotIn("\u009b", result.stdout)
+        self.assertNotIn("\u202e", result.stdout)
+
+    def test_output_and_baseline_refuse_symlinks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "repo"
+            root.mkdir()
+            (root / "page.html").write_text('<img src="x.png">\n', encoding="utf-8")
+            victim = base / "victim.txt"
+            victim.write_text("ORIGINAL\n", encoding="utf-8")
+            outside = base / "outside"
+            outside.mkdir()
+            (root / "out.sarif").symlink_to(victim)
+            (root / ".uitripwire-baseline.json").symlink_to(victim)
+            (root / "outdir").symlink_to(outside)
+            for args, label in (
+                (["scan", str(root), "--format", "sarif", "--output", str(root / "out.sarif")], "output symlink"),
+                (["scan", str(root), "--write-baseline", str(root / ".uitripwire-baseline.json")], "baseline symlink"),
+                (["scan", str(root), "--format", "sarif", "--output", str(root / "outdir" / "x.sarif")], "output parent symlink"),
+            ):
+                with self.subTest(label):
+                    result = self.run_cli(*args)
+                    self.assertEqual(2, result.returncode, result.stderr)
+                    self.assertIn("refusing to write through symlink", result.stderr)
+                    self.assertEqual("ORIGINAL\n", victim.read_text(encoding="utf-8"))
+            self.assertEqual([], list(outside.iterdir()))
+
+    def test_dense_tag_file_is_a_gap_and_finishes_fast(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "dense.html").write_text("<img " * 300_000, encoding="utf-8")
+            started = time.monotonic()
+            result = self.run_cli("scan", str(root), "--format", "json", timeout=15)
+            elapsed = time.monotonic() - started
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertLess(elapsed, 5, f"dense tag file took {elapsed:.1f}s")
+        report = json.loads(result.stdout)
+        self.assertEqual(0, report["files"])
+        self.assertEqual("INCOMPLETE", report["verdict"])
+        self.assertTrue(any("too many tag openings" in g for g in report["gaps"]), report["gaps"])
+
+    def test_time_limit_exits_2_and_zero_disables_it(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "page.html").write_text('<img src="x.png">\n', encoding="utf-8")
+            limited = self.run_cli("scan", str(root), "--format", "json", "--max-seconds", "0.000001")
+            unlimited = self.run_cli("scan", str(root), "--format", "json", "--max-seconds", "0")
+        self.assertEqual(2, limited.returncode)
+        self.assertIn("time limit exceeded", limited.stderr)
+        self.assertEqual(1, unlimited.returncode, unlimited.stderr)
+
     def test_regexes_resist_hostile_input(self) -> None:
         scanner = load_scanner()
         rules = scanner.load_rules(RULES)

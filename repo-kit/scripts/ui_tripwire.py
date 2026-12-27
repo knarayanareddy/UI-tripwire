@@ -11,8 +11,10 @@ Offline. Standard library only. No LLM calls. Reads rules/ui-tripwire-rules.json
 
 Exit codes: 0 clean at the threshold, 1 findings at or above --fail-on, 2 guard error (fails closed).
 
-Coverage gaps (skipped files, hit caps, undecodable bytes, symlinks and non-regular files) are printed as warnings on stderr and
-listed under `warnings` in JSON output. Terminal text output escapes control characters from scanned paths and content. Output carries scanner/rules versions, a rules sha256 and
+Coverage gaps (skipped files, hit caps, undecodable bytes, symlinks, non-regular files and files with very many tag
+openings) are printed as warnings on stderr and listed under `warnings` / `gaps` in JSON output. Terminal text output escapes
+C0, DEL, C1 and bidi control characters from scanned paths and content. Output and baseline writes refuse symlinks. A scan
+stops with exit 2 after 120 seconds by default (`--max-seconds`). Output carries scanner/rules versions, a rules sha256 and
 the target git commit. Finding fingerprints include an occurrence index per file.
 
 This scanner only sees code. Hierarchy, spacing, contrast, sameness and flow problems need a rendered
@@ -21,6 +23,7 @@ page: run the roadmap phases that use a browser. A clean scan is NOT a clean UI.
 from __future__ import annotations
 
 import argparse
+import errno
 import fnmatch
 import hashlib
 import json
@@ -29,6 +32,7 @@ import re
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 SKIP_DIRS = {
@@ -47,7 +51,9 @@ KIND_EXT = {"web": WEB_EXT, "style": STYLE_EXT, "all": WEB_EXT | STYLE_EXT}
 SEV_RANK = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
 SEV_WEIGHT = {"P0": 10, "P1": 5, "P2": 2, "P3": 1}
 MAX_BYTES = 1_500_000
+MAX_TAG_OPENINGS = 10_000
 MAX_PER_RULE_PER_FILE = 25
+DEFAULT_MAX_SECONDS = 120.0
 IGNORE_FILE = ".uitripwireignore"
 SCANNER_VERSION = "1.4.0"
 MAX_TAG_CHARS = 4_000
@@ -106,6 +112,43 @@ def target_commit(root: Path) -> str | None:
         return None
     commit = result.stdout.strip()
     return commit if result.returncode == 0 and commit else None
+
+
+def write_output(raw: str, body: str) -> None:
+    """Write a report or baseline and refuse symlinks in the path.
+
+    The scanned tree is untrusted, so a symlink planted there must not redirect
+    a write outside the chosen output location. `O_NOFOLLOW` also closes the
+    race on the final path component.
+    """
+    path = Path(raw)
+    if path.is_symlink():
+        raise GuardError(f"refusing to write through symlink: {raw}")
+    anchor = Path(path.anchor) if path.is_absolute() else None
+    parent = anchor if anchor is not None else Path.cwd()
+    parts = path.parent.parts[1:] if anchor is not None else path.parent.parts
+    for part in parts:
+        parent = parent / part
+        if parent.is_symlink():
+            # Root-level links such as macOS /tmp and /var are system paths.
+            if anchor is None or parent.parent != anchor:
+                raise GuardError(f"refusing to write through symlink directory: {raw}")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    try:
+        fd = os.open(path, flags, 0o644)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise GuardError(f"refusing to write through symlink: {raw}") from exc
+        raise GuardError(f"cannot write {raw}: {exc}") from exc
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(body)
+
+
+def check_deadline(deadline: float | None) -> None:
+    if deadline is not None and time.monotonic() > deadline:
+        raise GuardError("scan time limit exceeded; input may be crafted (use --max-seconds to raise it or 0 to disable)")
 
 
 def load_ignores(root: Path) -> list[str]:
@@ -280,7 +323,7 @@ def fingerprint(rule_id: str, rel: str, snip: str, occurrence: int = 1) -> str:
 
 
 def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_ignore: bool = True,
-         gaps: list[str] | None = None) -> tuple[list[dict], int, list[str]]:
+         gaps: list[str] | None = None, deadline: float | None = None) -> tuple[list[dict], int, list[str]]:
     static = [r for r in rules if r["detect"] == "static" and (not only or r["id"] in only) and r["id"] not in skip]
     findings: list[dict] = []
     warnings: list[str] = []
@@ -291,6 +334,7 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
     base = root if root.is_dir() else root.parent
     ignores = load_ignores(base) if use_ignore else []
     for path in walk(root, ignores, warnings, gaps):
+        check_deadline(deadline)
         rel = path.relative_to(base).as_posix()
         try:
             info = path.stat()
@@ -310,10 +354,16 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
         except UnicodeDecodeError:
             text = data.decode("utf-8", errors="replace")
             warnings.append(f"undecodable UTF-8 bytes replaced with U+FFFD: {rel}")
-        files += 1
         ext = path.suffix.lower()
+        # Dense runs of tag openings make the bounded tag patterns expensive per
+        # start. Skip the file as an explicit gap instead of spending minutes on it.
+        if sum(1 for _ in TAG_OPEN.finditer(text)) > MAX_TAG_OPENINGS:
+            gaps.append(f"skipped (too many tag openings, over {MAX_TAG_OPENINGS}): {rel}")
+            continue
+        files += 1
         masked: str | None = None
         for rule in static:
+            check_deadline(deadline)
             if ext not in KIND_EXT.get(rule.get("kinds", "web"), WEB_EXT):
                 continue
             scope = rule.get("scope", "file")
@@ -390,12 +440,18 @@ def score_and_verdict(findings: list[dict]) -> tuple[int, str]:
 
 
 def safe_for_terminal(text: str) -> str:
-    """Escape control characters so scanned paths and content cannot drive the terminal."""
+    """Escape control and bidi characters so scanned paths and content cannot drive the terminal."""
     out: list[str] = []
     for ch in text:
         code = ord(ch)
-        if (code < 32 and ch != "\t") or code == 127:
-            out.append(f"\\x{code:02x}")
+        if (
+            (code < 32 and ch != "\t")
+            or 127 <= code <= 0x9F
+            or 0x202A <= code <= 0x202E
+            or 0x2066 <= code <= 0x2069
+            or code in (0x061C, 0x200E, 0x200F, 0x2028, 0x2029)
+        ):
+            out.append(f"\\x{code:02x}" if code <= 0xFF else f"\\u{code:04x}")
         else:
             out.append(ch)
     return "".join(out)
@@ -463,7 +519,9 @@ def cmd_scan(args: argparse.Namespace) -> int:
     rules_version, rules_sha256 = rules_metadata(rules_path)
     commit = target_commit(root)
     gaps: list[str] = []
-    findings, files, warnings = scan(root, rules, only, skip, use_ignore=not args.no_ignore, gaps=gaps)
+    deadline = time.monotonic() + args.max_seconds if args.max_seconds > 0 else None
+    findings, files, warnings = scan(root, rules, only, skip, use_ignore=not args.no_ignore, gaps=gaps,
+                                    deadline=deadline)
     for warning in warnings:
         print(f"ui-tripwire warning: {safe_for_terminal(warning)}", file=sys.stderr)
     if args.require_files and files == 0:
@@ -473,8 +531,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
         raise GuardError(f"{len(gaps)} item(s) were not scanned (--fail-on-gaps)")
 
     if args.write_baseline:
-        Path(args.write_baseline).write_text(json.dumps(
-            {"version": 1, "fingerprints": sorted({f["fingerprint"] for f in findings})}, indent=2), encoding="utf-8")
+        write_output(args.write_baseline, json.dumps(
+            {"version": 1, "fingerprints": sorted({f["fingerprint"] for f in findings})}, indent=2))
         print(f"baseline written: {args.write_baseline} ({len(findings)} findings accepted)", file=sys.stderr)
         return 0
     if args.baseline:
@@ -502,7 +560,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
         header = f"ui-tripwire {SCANNER_VERSION} | rules v{rules_version} sha256:{rules_sha256[:12]} | target {commit or 'unknown'}"
         body = render_text(findings, files, header, len(gaps))
     if args.output:
-        Path(args.output).write_text(body, encoding="utf-8")
+        write_output(args.output, body)
     else:
         print(body)
     threshold = SEV_RANK[args.fail_on]
@@ -534,7 +592,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--skip", help="comma-separated rule ids")
     s.add_argument("--no-ignore", action="store_true", help="ignore no .uitripwireignore entries (recommended for CI on untrusted PRs)")
     s.add_argument("--require-files", action="store_true", help="exit 2 when no scannable files are found (recommended for CI)")
-    s.add_argument("--fail-on-gaps", action="store_true", help="exit 2 when content was skipped (too large, unreadable, symlink)")
+    s.add_argument("--fail-on-gaps", action="store_true", help="exit 2 when content was skipped (too large, unreadable, symlink, too many tags)")
+    s.add_argument("--max-seconds", type=float, default=DEFAULT_MAX_SECONDS,
+                   help=f"exit 2 when a scan exceeds this many seconds (default {DEFAULT_MAX_SECONDS:g}; 0 disables)")
     s.add_argument("--rules", help="path to rules json")
     s.add_argument("--output", help="write report to file")
     s.add_argument("--baseline", help="ignore findings recorded in this baseline")
