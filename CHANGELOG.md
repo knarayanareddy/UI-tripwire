@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Hardened the scanner after a local red-team review: `--output` and `--write-baseline` refuse symlinks; files with more than 10,000 tag openings are skipped as a gap; scans stop after 120 seconds by default (`--max-seconds`); terminal text output escapes C1 and bidi control characters.
+
 ## 1.4.0
 
 - Fixed: source folders named build, coverage, vendor or out were silently skipped.
