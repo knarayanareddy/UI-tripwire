@@ -162,7 +162,7 @@ def load_ignores(root: Path) -> list[str]:
     return [ln.strip() for ln in lines if ln.strip() and not ln.startswith("#")]
 
 
-def walk(root: Path, ignores: list[str], warnings: list[str], gaps: list[str]):
+def walk(root: Path, ignores: list[str], warnings: list[str], gaps: list[str], deadline: float | None = None):
     if root.is_file():
         yield root
         return
@@ -180,6 +180,7 @@ def walk(root: Path, ignores: list[str], warnings: list[str], gaps: list[str]):
         gaps.append(f"skipped unreadable directory: {rel}")
 
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False, onerror=on_walk_error):
+        check_deadline(deadline)
         kept: list[str] = []
         for name in dirnames:
             if name in SKIP_DIRS:
@@ -333,7 +334,8 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
     files = 0
     base = root if root.is_dir() else root.parent
     ignores = load_ignores(base) if use_ignore else []
-    for path in walk(root, ignores, warnings, gaps):
+    check_deadline(deadline)
+    for path in walk(root, ignores, warnings, gaps, deadline):
         check_deadline(deadline)
         rel = path.relative_to(base).as_posix()
         try:
@@ -408,6 +410,7 @@ def scan(root: Path, rules: list[dict], only: set[str], skip: set[str], use_igno
                     "evidence": snip, "fix": rule.get("fix", ""),
                     "fingerprint": fingerprint(rule["id"], rel, snip, occurrences[snip]),
                 })
+    check_deadline(deadline)
     for rule in static:
         if rule.get("scope") != "project":
             continue

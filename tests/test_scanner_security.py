@@ -257,6 +257,16 @@ class ScannerSecurityTests(unittest.TestCase):
         self.assertIn("time limit exceeded", limited.stderr)
         self.assertEqual(1, unlimited.returncode, unlimited.stderr)
 
+    def test_time_limit_applies_when_no_files_are_scanned(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "notes.txt").write_text("nothing in scope\n", encoding="utf-8")
+            (root / "meta").mkdir()
+            (root / "meta" / "data.txt").write_text("still nothing\n", encoding="utf-8")
+            result = self.run_cli("scan", str(root), "--format", "json", "--max-seconds", "0.000001")
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertIn("time limit exceeded", result.stderr)
+
     def test_regexes_resist_hostile_input(self) -> None:
         scanner = load_scanner()
         rules = scanner.load_rules(RULES)
